@@ -1,9 +1,10 @@
-import React, { forwardRef, useImperativeHandle, useRef } from 'react';
-import { NativeSyntheticEvent, StyleSheet, TextInput, TextInputKeyPressEventData, View } from 'react-native';
+import React, { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { color, radius, space, typeStyle } from '../theme';
+import { Text } from '../ui';
 
 export interface OtpInputHandle {
-  /** Move the cursor to a box (default: the first). */
+  /** Open the keyboard on the code field. */
   focus: (index?: number) => void;
 }
 
@@ -14,57 +15,55 @@ export interface OtpInputProps {
   disabled?: boolean;
 }
 
-/** Row of single-digit boxes for a one-time code. Handles typing, backspace, paste and SMS autofill. */
+/**
+ * Row of boxes for a one-time code. One hidden input receives everything the user types, pastes or
+ * gets from SMS autofill, and the boxes only display it, so fast typing never loses a digit.
+ */
 export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpInput({ value, onChange, disabled }, ref) {
   const length = value.length;
-  const inputs = useRef<(TextInput | null)[]>([]);
+  const input = useRef<TextInput>(null);
+  const [focused, setFocused] = useState(false);
+  const code = value.join('');
 
-  useImperativeHandle(ref, () => ({ focus: (index = 0) => inputs.current[index]?.focus() }), []);
+  useImperativeHandle(ref, () => ({ focus: () => input.current?.focus() }), []);
 
-  const handleChange = (text: string, index: number) => {
-    const digits = text.replace(/[^0-9]/g, '');
-
-    if (digits.length > 1) {
-      // Paste or autofill: always fill from the first box.
-      const next = Array(length).fill('');
-      for (let i = 0; i < Math.min(digits.length, length); i++) next[i] = digits[i];
-      onChange(next);
-      inputs.current[Math.min(digits.length, length) - 1]?.focus();
-      return;
-    }
-
-    const next = [...value];
-    next[index] = digits;
-    onChange(next);
-    if (digits && index < length - 1) inputs.current[index + 1]?.focus();
+  const handleChange = (text: string) => {
+    const digits = text.replace(/[^0-9]/g, '').slice(0, length);
+    onChange(Array.from({ length }, (_, i) => digits[i] ?? ''));
   };
 
-  const handleKeyPress = (e: NativeSyntheticEvent<TextInputKeyPressEventData>, index: number) => {
-    if (e.nativeEvent.key === 'Backspace' && !value[index] && index > 0) inputs.current[index - 1]?.focus();
-  };
+  // The box waiting for the next digit (the last one once the code is complete).
+  const active = Math.min(code.length, length - 1);
 
   return (
-    <View style={styles.row}>
-      {value.map((digit, index) => (
-        <TextInput
-          key={index}
-          ref={(el) => {
-            inputs.current[index] = el;
-          }}
-          style={[styles.box, { borderColor: digit ? color.accent : color.border }]}
-          value={digit}
-          editable={!disabled}
-          onChangeText={(text) => handleChange(text, index)}
-          onKeyPress={(e) => handleKeyPress(e, index)}
-          keyboardType="number-pad"
-          maxLength={length}
-          selectTextOnFocus
-          selectionColor={color.accent}
-          autoComplete={index === 0 ? 'sms-otp' : 'off'}
-          textContentType={index === 0 ? 'oneTimeCode' : 'none'}
-          accessibilityLabel={`Digit ${index + 1} of ${length}`}
-        />
-      ))}
+    <View>
+      <Pressable style={styles.row} onPress={() => input.current?.focus()} disabled={disabled}>
+        {value.map((digit, index) => (
+          <View
+            key={index}
+            style={[styles.box, { borderColor: digit || (focused && index === active) ? color.accent : color.border }]}
+            accessible
+            accessibilityLabel={`Digit ${index + 1} of ${length}`}
+          >
+            <Text variant="title">{digit}</Text>
+          </View>
+        ))}
+      </Pressable>
+      <TextInput
+        ref={input}
+        style={styles.hidden}
+        value={code}
+        onChangeText={handleChange}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        editable={!disabled}
+        keyboardType="number-pad"
+        maxLength={length}
+        caretHidden
+        autoComplete="sms-otp"
+        textContentType="oneTimeCode"
+        accessibilityLabel={`One-time code, ${length} digits`}
+      />
     </View>
   );
 });
@@ -77,9 +76,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: 1.5,
     backgroundColor: color.surface,
-    color: color.text,
-    textAlign: 'center',
-    ...typeStyle('title'),
-    paddingVertical: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+  // Kept in the layout (not display:none) so it can take focus, but invisible and under the boxes.
+  hidden: { position: 'absolute', width: 1, height: 1, opacity: 0, ...typeStyle('body') },
 });
