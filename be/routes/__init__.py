@@ -28,5 +28,6 @@ from routes.home import router as home_router
 from routes.inbox import router as inbox_router
 from routes.reviews import router as reviews_router
 from routes.app_menu import app_router as app_menu_router, admin_router as menu_admin_router
+from routes.review_moderation import router as review_moderation_router
 from routes.support import user_router as support_user_router, admin_router as support_admin_router
 from routes.feature_flags import router as feature_flags_router, app_router as app_feature_flags_router
