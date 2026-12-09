@@ -12,6 +12,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from models.feature_flag import FeatureFlag, FeatureFlagUser
 
 PAYMENTS = "payments"
+REVIEWS = "reviews"
+SUPPORT = "support"
 
 # Every flag the code knows about. Unknown keys can't be created from the
 # admin, since nothing would read them.
@@ -21,6 +23,20 @@ FLAGS: dict[str, dict[str, str]] = {
         "description": (
             "Prime and Subscriber books are locked and sold through Google Play. "
             "Users without it can listen to every book, and see no purchase screens."
+        ),
+    },
+    REVIEWS: {
+        "name": "Ratings and reviews",
+        "description": (
+            "Listeners can rate and review books. On for everyone at launch; "
+            "switch it off here if something goes wrong, no app release needed."
+        ),
+    },
+    SUPPORT: {
+        "name": "Support tickets",
+        "description": (
+            "Listeners can write to support from the app. On for everyone at launch; "
+            "switch it off here if something goes wrong, no app release needed."
         ),
     },
 }

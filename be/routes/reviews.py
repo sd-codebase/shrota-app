@@ -15,10 +15,14 @@ from models.user import User
 from models.user_activity import UserBookProgress
 from routes.mobile import is_user_adult
 from routes.user_auth import get_current_user
-from services import reviews
+from routes.feature_guard import require_feature
+from services import feature_flags, reviews
 from services.home_feed import is_visible
 
-router = APIRouter(prefix="/v1/books", tags=["Reviews"])
+router = APIRouter(
+    prefix="/v1/books", tags=["Reviews"],
+    dependencies=[Depends(require_feature(feature_flags.REVIEWS, "Reviews"))],
+)
 
 
 class ReviewIn(BaseModel):
