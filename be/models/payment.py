@@ -6,6 +6,7 @@ from sqlalchemy import String, Integer, Boolean, DateTime, ForeignKey, Index, Un
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
 from models.base import Base, TimestampMixin, SoftDeleteMixin, utc_now
+from utils.play_ids import plan_product_id
 
 
 class SubscriptionPlan(Base, TimestampMixin, SoftDeleteMixin):
@@ -38,7 +39,7 @@ class SubscriptionPlan(Base, TimestampMixin, SoftDeleteMixin):
 
     @property
     def play_product_id(self) -> str:
-        return f"plan_{self.id.hex}"
+        return plan_product_id(self.id)
 
     @property
     def play_base_plan_id(self) -> str:
