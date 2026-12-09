@@ -27,6 +27,8 @@ import type {
   StorePurchaseKind,
   SubscriptionPlan,
   SubscriptionPlanCreate,
+  PlayStatus,
+  BulkSyncState,
 } from '../types';
 import {
   getSubscriptionPlans,
@@ -37,6 +39,9 @@ import {
   getPrimeBookSync,
   resyncPrimeBook,
   getStorePurchases,
+  getPlayStatus,
+  getBulkSyncState,
+  startBulkSync,
 } from '../api';
 
 const PERIOD_LABELS: Record<BillingPeriod, string> = {
@@ -510,6 +515,190 @@ function PurchasesTab() {
   );
 }
 
+const CHECK_COLORS: Record<string, string> = { ok: 'green', warn: 'orange', fail: 'red', skipped: 'default' };
+
+function PlayConnectionTab() {
+  const [status, setStatus] = useState<PlayStatus | null>(null);
+  const [sync, setSync] = useState<BulkSyncState | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [starting, setStarting] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [s, b] = await Promise.all([getPlayStatus(), getBulkSyncState()]);
+      setStatus(s);
+      setSync(b);
+    } catch (e: any) {
+      message.error(e?.message || 'Failed to check the Google Play connection');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // While a bulk sync runs, follow its progress and refresh the status when it ends.
+  useEffect(() => {
+    if (!sync?.running) return;
+    const timer = setInterval(async () => {
+      try {
+        const b = await getBulkSyncState();
+        setSync(b);
+        if (!b.running) {
+          clearInterval(timer);
+          setStatus(await getPlayStatus());
+        }
+      } catch {
+        /* keep trying */
+      }
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [sync?.running]);
+
+  const runSync = async () => {
+    setStarting(true);
+    try {
+      await startBulkSync(true);
+      setSync(await getBulkSyncState());
+      message.success('Sync started');
+    } catch (e: any) {
+      message.error(e?.message || 'Could not start the sync');
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  if (!status) return <Typography.Text type="secondary">{loading ? 'Checking...' : 'No data'}</Typography.Text>;
+
+  const counts = (o?: Record<string, number>) =>
+    o && Object.keys(o).length ? Object.entries(o).map(([k, v]) => `${v} ${k.replace('_', ' ')}`).join(', ') : 'none';
+  const missing = status.catalogue?.missing_in_play ?? [];
+  const extra = status.catalogue?.in_play_not_in_admin ?? [];
+
+  return (
+    <Space direction="vertical" size="middle" style={{ width: '100%' }}>
+      <Alert
+        type={status.ready ? 'success' : 'warning'}
+        showIcon
+        message={status.ready ? 'Google Play is connected' : 'Google Play is not fully ready'}
+        description={status.summary}
+        action={
+          <Button icon={<ReloadOutlined />} loading={loading} onClick={load}>
+            Check again
+          </Button>
+        }
+      />
+
+      <Table
+        size="small"
+        pagination={false}
+        rowKey="key"
+        dataSource={status.checks}
+        columns={[
+          { title: 'Check', dataIndex: 'label', key: 'label', width: 240 },
+          {
+            title: 'Result',
+            dataIndex: 'status',
+            key: 'status',
+            width: 100,
+            render: (s: string) => <Tag color={CHECK_COLORS[s]}>{s}</Tag>,
+          },
+          {
+            title: 'Detail',
+            key: 'detail',
+            render: (_: unknown, c: PlayStatus['checks'][number]) => (
+              <div>
+                <div>{c.detail}</div>
+                {c.hint && c.status !== 'ok' && <Typography.Text type="secondary">{c.hint}</Typography.Text>}
+              </div>
+            ),
+          },
+        ]}
+      />
+
+      <Table
+        size="small"
+        pagination={false}
+        showHeader={false}
+        rowKey="k"
+        dataSource={[
+          { k: 'Package', v: status.package_name },
+          { k: 'Service account', v: status.service_account_email || '-' },
+          { k: 'Prices for', v: status.price_regions.join(', ') || '-' },
+          { k: 'Listing language', v: status.listing_language },
+          { k: 'Sync to Play', v: status.sync_enabled ? 'On' : 'Off (GOOGLE_PLAY_SYNC_ENABLED=false)' },
+          {
+            k: 'Last notification from Play',
+            v: status.last_rtdn_at ? dayjs(status.last_rtdn_at).format('DD MMM YYYY, HH:mm') : 'none received yet',
+          },
+          { k: 'Plans', v: counts(status.sync_counts.plans) },
+          { k: 'Prime books', v: counts(status.sync_counts.books) },
+        ]}
+        columns={[
+          { dataIndex: 'k', key: 'k', width: 240 },
+          { dataIndex: 'v', key: 'v' },
+        ]}
+      />
+
+      {(missing.length > 0 || extra.length > 0) && (
+        <Alert
+          type="info"
+          showIcon
+          message="Catalogue differences"
+          description={
+            <div>
+              {missing.length > 0 && (
+                <div>Not in Play yet: {missing.map((m) => `${m.name} (${m.kind})`).join(', ')}</div>
+              )}
+              {extra.length > 0 && <div>In Play but not in admin: {extra.join(', ')}</div>}
+            </div>
+          }
+        />
+      )}
+
+      <div>
+        <Typography.Title level={5}>Sync everything to Play</Typography.Title>
+        <Typography.Paragraph type="secondary">
+          Pushes every active plan and every published Prime book with a price that is not yet in Play, one at a time.
+          Run it once after the checks above are green. Saving a plan or book afterwards keeps Play up to date by itself.
+        </Typography.Paragraph>
+        <Popconfirm
+          title="Sync everything to Google Play?"
+          description="Creates the products in Play. Product ids can't be reused if deleted later."
+          okText="Start sync"
+          onConfirm={runSync}
+          disabled={!status.sync_enabled || !!sync?.running}
+        >
+          <Button type="primary" icon={<SyncOutlined spin={!!sync?.running} />} loading={starting} disabled={!status.sync_enabled || !!sync?.running}>
+            {sync?.running ? 'Syncing...' : 'Sync all to Play'}
+          </Button>
+        </Popconfirm>
+        {!status.sync_enabled && (
+          <Typography.Text type="secondary" style={{ marginLeft: 12 }}>
+            Switched off on the server.
+          </Typography.Text>
+        )}
+        {sync && (sync.running || sync.total > 0) && (
+          <div style={{ marginTop: 12 }}>
+            <Typography.Text>
+              {sync.running ? 'Running: ' : 'Last run: '}
+              {sync.done} of {sync.total} done{sync.failed ? `, ${sync.failed} failed` : ''}
+            </Typography.Text>
+            {sync.last_error && (
+              <div>
+                <Typography.Text type="danger">{sync.last_error}</Typography.Text>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </Space>
+  );
+}
+
 function Billing() {
   return (
     <div>
@@ -518,6 +707,7 @@ function Billing() {
       </Typography.Title>
       <Tabs
         items={[
+          { key: 'play', label: 'Google Play', children: <PlayConnectionTab /> },
           { key: 'purchases', label: 'Purchases', children: <PurchasesTab /> },
           { key: 'plans', label: 'Subscription Plans', children: <PlansTab /> },
           { key: 'books', label: 'Prime Books', children: <PrimeBooksTab /> },
