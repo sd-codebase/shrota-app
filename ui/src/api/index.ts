@@ -942,3 +942,12 @@ export const getBulkSyncState = () => request<BulkSyncState>('/billing/sync-all'
 
 export const startBulkSync = (onlyPending = true) =>
   request<{ message?: string }>(`/billing/sync-all${toQuery({ only_pending: onlyPending })}`, { method: 'POST' });
+
+// A support screenshot, fetched with the admin token (the route is private, so an <img src> can't load it)
+export const getSupportImageBlob = async (filename: string): Promise<Blob> => {
+  const response = await fetch(`${API_URL}/support/images/${encodeURIComponent(filename)}`, {
+    headers: getAuthHeader(),
+  });
+  if (!response.ok) throw new Error('Failed to load the image');
+  return response.blob();
+};

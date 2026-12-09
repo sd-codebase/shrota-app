@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Drawer, Input, Popconfirm, Select, Space, Spin, Table, Tag, Typography, message } from 'antd';
 import dayjs from 'dayjs';
 import type { SupportStatus, SupportTicket, SupportTicketDetail } from '../types';
-import { closeSupportTicket, getSupportTicket, getSupportTickets, replySupportTicket } from '../api';
+import { closeSupportTicket, getSupportImageBlob, getSupportTicket, getSupportTickets, replySupportTicket } from '../api';
 
 const { Title, Paragraph, Text } = Typography;
 
@@ -13,6 +13,36 @@ const STATUS: Record<SupportStatus, { label: string; color: string }> = {
 };
 
 const MAX_REPLY = 2000;
+
+// A listener's screenshot: loaded with the admin token, shown small, opens full size in a new tab.
+function Screenshot({ filename }: { filename: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let objectUrl: string | null = null;
+    let cancelled = false;
+    getSupportImageBlob(filename)
+      .then((blob) => {
+        if (cancelled) return;
+        objectUrl = URL.createObjectURL(blob);
+        setUrl(objectUrl);
+      })
+      .catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [filename]);
+
+  if (failed) return <Text type="secondary">(screenshot could not be loaded)</Text>;
+  if (!url) return <Spin size="small" />;
+  return (
+    <a href={url} target="_blank" rel="noreferrer">
+      <img src={url} alt="Screenshot from the listener" style={{ maxWidth: 240, maxHeight: 240, borderRadius: 4, marginTop: 6, display: 'block' }} />
+    </a>
+  );
+}
 
 function Conversation({ id, onChanged }: { id: string; onChanged: () => void }) {
   const [ticket, setTicket] = useState<SupportTicketDetail | null>(null);
@@ -81,6 +111,7 @@ function Conversation({ id, onChanged }: { id: string; onChanged: () => void }) 
             }}
           >
             <div style={{ whiteSpace: 'pre-wrap' }}>{m.body}</div>
+            {m.image && <Screenshot filename={m.image} />}
             <Text type="secondary" style={{ fontSize: 12 }}>
               {m.sender === 'admin' ? 'Support' : ticket.user_name || 'Listener'} · {dayjs(m.created_at).format('DD MMM, HH:mm')}
             </Text>
