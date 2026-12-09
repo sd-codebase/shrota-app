@@ -370,7 +370,7 @@ export function BookDetailsScreen() {
       </View>
 
       <View style={styles.body}>
-        <Text variant="title">{book.title}</Text>
+        <Text variant="title" align="center">{book.title}</Text>
 
         {paymentsEnabled && access && access.access_type !== 'free' ? (
           <View style={styles.accessRow}>
@@ -436,8 +436,8 @@ const styles = StyleSheet.create({
   hero: { alignItems: 'center', paddingVertical: space.xl },
   body: { paddingHorizontal: pagePadding, gap: space.md },
   accessRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  metaRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg, paddingVertical: space.xs },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  stats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.xs },
   stat: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   play: { marginTop: space.sm },
   about: { gap: space.sm, paddingTop: space.md },
