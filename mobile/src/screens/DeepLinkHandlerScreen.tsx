@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, ActivityIndicator, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { CommonActions } from '@react-navigation/native';
 import { RootStackParamList } from '../types';
-import { useTheme } from '../context/ThemeContext';
+import { color, space } from '../theme';
+import { Screen, Text } from '../ui';
 import { fetchBookById } from '../services/api';
 import { Analytics } from '../services/analytics';
 
@@ -12,7 +12,6 @@ type DeepLinkHandlerScreenProps = NativeStackScreenProps<RootStackParamList, 'De
 
 export function DeepLinkHandlerScreen({ navigation, route }: DeepLinkHandlerScreenProps) {
   const { bookId } = route.params;
-  const { colors } = useTheme();
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -68,49 +67,30 @@ export function DeepLinkHandlerScreen({ navigation, route }: DeepLinkHandlerScre
   }, [bookId, navigation]);
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
+    <Screen scroll={false}>
       <View style={styles.content}>
         {error ? (
           <>
-            <Text style={[styles.errorText, { color: colors.text }]}>{error}</Text>
-            <Text style={[styles.subText, { color: colors.textSecondary }]}>
+            <Text variant="body" align="center">
+              {error}
+            </Text>
+            <Text variant="caption" color="muted" align="center">
               Redirecting to home...
             </Text>
           </>
         ) : (
           <>
-            <ActivityIndicator size="large" color={colors.brand.orange} />
-            <Text style={[styles.loadingText, { color: colors.textSecondary }]}>
+            <ActivityIndicator size="large" color={color.accent} />
+            <Text variant="body" color="soft">
               Loading audiobook...
             </Text>
           </>
         )}
       </View>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 32,
-  },
-  loadingText: {
-    marginTop: 16,
-    fontSize: 16,
-  },
-  errorText: {
-    fontSize: 16,
-    textAlign: 'center',
-    marginBottom: 8,
-  },
-  subText: {
-    fontSize: 14,
-    textAlign: 'center',
-  },
+  content: { flex: 1, justifyContent: 'center', alignItems: 'center', gap: space.md, paddingHorizontal: space.xxl },
 });

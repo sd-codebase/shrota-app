@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, StyleSheet, TouchableOpacity, Text, Dimensions, StatusBar, Linking, Animated } from 'react-native';
+import { View, StyleSheet, Dimensions, Linking, Animated } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '../context/ThemeContext';
+import { motion, palette, space } from '../theme';
+import { Button } from '../ui';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -31,7 +33,6 @@ interface AppOpenAdOverlayProps {
  */
 export function AppOpenAdOverlay({ imageUrl, link, onClose }: AppOpenAdOverlayProps) {
   const insets = useSafeAreaInsets();
-  const { colors } = useTheme();
   const [showButtons, setShowButtons] = useState(false);
   const slideAnim = useRef(new Animated.Value(60)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -46,12 +47,12 @@ export function AppOpenAdOverlay({ imageUrl, link, onClose }: AppOpenAdOverlayPr
       Animated.parallel([
         Animated.timing(slideAnim, {
           toValue: 0,
-          duration: 300,
+          duration: motion.sheet,
           useNativeDriver: true,
         }),
         Animated.timing(fadeAnim, {
           toValue: 1,
-          duration: 300,
+          duration: motion.sheet,
           useNativeDriver: true,
         }),
       ]).start();
@@ -68,7 +69,7 @@ export function AppOpenAdOverlay({ imageUrl, link, onClose }: AppOpenAdOverlayPr
 
   return (
     <View style={styles.overlay}>
-      <StatusBar barStyle="light-content" backgroundColor="#000000" translucent />
+      <StatusBar style="light" />
       <Image
         source={{ uri: imageUrl }}
         style={styles.image}
@@ -85,7 +86,7 @@ export function AppOpenAdOverlay({ imageUrl, link, onClose }: AppOpenAdOverlayPr
             return (
               <View
                 key={i}
-                style={{ flex: 1, backgroundColor: `rgba(0,0,0,${t * t * SCRIM_MAX_ALPHA})` }}
+                style={{ flex: 1, backgroundColor: palette.black, opacity: t * t * SCRIM_MAX_ALPHA }}
               />
             );
           })}
@@ -97,31 +98,14 @@ export function AppOpenAdOverlay({ imageUrl, link, onClose }: AppOpenAdOverlayPr
           style={[
             styles.buttonContainer,
             {
-              paddingBottom: insets.bottom + 24,
+              paddingBottom: insets.bottom + space.xl,
               opacity: fadeAnim,
               transform: [{ translateY: slideAnim }],
             },
           ]}
         >
-          {link && (
-            <TouchableOpacity
-              style={[styles.button, styles.knowMoreButton, { backgroundColor: colors.brand.orange }]}
-              onPress={handleKnowMore}
-              accessibilityRole="button"
-            >
-              <Text style={styles.knowMoreText}>Know More</Text>
-            </TouchableOpacity>
-          )}
-          <TouchableOpacity
-            style={styles.continueLink}
-            onPress={onClose}
-            accessibilityRole="link"
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Text style={[styles.continueText, { color: colors.brand.orange }]}>
-              Continue to Shrota
-            </Text>
-          </TouchableOpacity>
+          {link ? <Button label="Know More" onPress={handleKnowMore} style={styles.button} /> : null}
+          <Button label="Continue to Shrota" variant="ghost" fullWidth={false} onPress={onClose} />
         </Animated.View>
       )}
     </View>
@@ -135,7 +119,7 @@ const styles = StyleSheet.create({
     left: 0,
     width: SCREEN_WIDTH,
     height: SCREEN_HEIGHT,
-    backgroundColor: '#000000',
+    backgroundColor: palette.black,
     zIndex: 1000,
     elevation: 1000,
   },
@@ -156,36 +140,8 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     alignItems: 'center',
-    paddingHorizontal: 24,
-    gap: 12,
+    paddingHorizontal: space.xl,
+    gap: space.md,
   },
-  button: {
-    width: '100%',
-    maxWidth: 360,
-    height: 48,
-    borderRadius: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  knowMoreButton: {
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-    elevation: 4,
-  },
-  knowMoreText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  continueLink: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-  },
-  continueText: {
-    fontSize: 15,
-    fontWeight: '600',
-    textDecorationLine: 'underline',
-  },
+  button: { width: '100%', maxWidth: 360 },
 });
