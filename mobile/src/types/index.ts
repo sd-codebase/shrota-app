@@ -297,6 +297,7 @@ export type RootStackParamList = {
   Player: { book: AudioBook; chapterIndex?: number };
   Subscription: undefined;
   Notifications: undefined;
+  Reviews: { bookId: string; bookTitle: string };
   // Development only: every design-system component on one screen
   DesignGallery: undefined;
   // Deep link handler
