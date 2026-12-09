@@ -15,6 +15,8 @@ export interface Language {
 export interface Genre {
   id: string;
   name: string;
+  /** Short label for chips and tiles; falls back to `name`. */
+  short_name?: string | null;
   description?: string;
   is_adult?: boolean;
 }
