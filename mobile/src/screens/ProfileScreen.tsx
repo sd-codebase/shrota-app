@@ -7,7 +7,6 @@ import {
   StyleSheet,
   StatusBar,
   ScrollView,
-  Switch,
   Alert,
   Linking,
   Modal,
@@ -44,7 +43,7 @@ export function ProfileScreen() {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RouteProp<ProfileStackParamList, 'ProfileMain'>>();
   const { currentBook } = usePlayer();
-  const { colors, isDark, toggleTheme } = useTheme();
+  const { colors, isDark } = useTheme();
   const { user, token, logout, refreshUser } = useAuth();
 
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
@@ -684,38 +683,6 @@ export function ProfileScreen() {
             </View>
             <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
           </TouchableOpacity>
-        </View>
-
-        {/* Appearance Section */}
-        <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
-          APPEARANCE
-        </Text>
-        <View style={[styles.card, { backgroundColor: colors.card }]}>
-          <View style={styles.settingRow}>
-            <View style={styles.settingLeft}>
-              <View style={[styles.settingIcon, { backgroundColor: colors.backgroundSecondary }]}>
-                <Ionicons
-                  name={isDark ? 'moon' : 'sunny'}
-                  size={20}
-                  color={colors.brand.orange}
-                />
-              </View>
-              <View>
-                <Text style={[styles.settingLabel, { color: colors.text }]}>
-                  Dark Mode
-                </Text>
-                <Text style={[styles.settingDescription, { color: colors.textSecondary }]}>
-                  {isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-                </Text>
-              </View>
-            </View>
-            <Switch
-              value={isDark}
-              onValueChange={toggleTheme}
-              trackColor={{ false: colors.border, true: colors.brand.orange }}
-              thumbColor="#fff"
-            />
-          </View>
         </View>
 
         {/* Support Section */}
