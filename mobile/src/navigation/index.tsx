@@ -23,6 +23,7 @@ import { PublicationDetailsScreen } from '../screens/PublicationDetailsScreen';
 import { GenreDetailsScreen } from '../screens/GenreDetailsScreen';
 import { DeepLinkHandlerScreen } from '../screens/DeepLinkHandlerScreen';
 import { SubscriptionScreen } from '../screens/SubscriptionScreen';
+import { DesignGalleryScreen } from '../screens/DesignGalleryScreen';
 import { RootStackParamList, MainTabParamList, AppOpenAd } from '../types';
 import { useTheme } from '../context/ThemeContext';
 import { Analytics, AnalyticsEvents } from '../services/analytics';
@@ -50,6 +51,7 @@ const linking: LinkingOptions<RootStackParamList> = {
   config: {
     screens: {
       DeepLinkHandler: 'book/:bookId',
+      ...(__DEV__ ? { DesignGallery: 'dev/gallery' } : {}),
     },
   },
 };
@@ -293,6 +295,9 @@ export function AppNavigator() {
 
           {/* Subscription plans (Google Play Billing), reachable from any tab */}
           <RootStack.Screen name="Subscription" component={SubscriptionScreen} />
+
+          {/* Development only: open with  adb shell am start -a android.intent.action.VIEW -d shrota://dev/gallery */}
+          {__DEV__ ? <RootStack.Screen name="DesignGallery" component={DesignGalleryScreen} /> : null}
 
           {/* Deep Link Handler */}
           <RootStack.Screen name="DeepLinkHandler" component={DeepLinkHandlerScreen} />

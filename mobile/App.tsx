@@ -3,6 +3,7 @@ import { View, ActivityIndicator, StyleSheet, AppState, AppStateStatus } from 'r
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import TrackPlayer from 'react-native-track-player';
+import { useFonts, Mukta_400Regular, Mukta_600SemiBold, Mukta_700Bold, Mukta_800ExtraBold } from '@expo-google-fonts/mukta';
 import { AppNavigator, navigate } from './src/navigation';
 import { PlayerProvider, usePlayer } from './src/context/PlayerContext';
 import { DownloadProvider } from './src/context/DownloadContext';
@@ -105,6 +106,8 @@ function LoadingScreen() {
 // Main app content wrapped with player setup
 function AppContent() {
   const [isPlayerReady, setIsPlayerReady] = useState(false);
+  // Mukta serves English and Marathi. If it ever fails to load we carry on with the system font.
+  const [fontsLoaded, fontError] = useFonts({ Mukta_400Regular, Mukta_600SemiBold, Mukta_700Bold, Mukta_800ExtraBold });
 
   // Opens the activity session before anything else, so what happens
   // during setup — and before the user signs in — is still recorded.
@@ -130,7 +133,7 @@ function AppContent() {
     setup();
   }, []);
 
-  if (!isPlayerReady) {
+  if (!isPlayerReady || !(fontsLoaded || fontError)) {
     return <LoadingScreen />;
   }
 

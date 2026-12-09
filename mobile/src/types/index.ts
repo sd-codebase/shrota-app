@@ -294,6 +294,8 @@ export type RootStackParamList = {
   // Modal screens
   Player: { book: AudioBook; chapterIndex?: number };
   Subscription: undefined;
+  // Development only: every design-system component on one screen
+  DesignGallery: undefined;
   // Deep link handler
   DeepLinkHandler: { bookId: string };
 };
