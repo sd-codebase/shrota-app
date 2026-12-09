@@ -38,6 +38,8 @@ from routes import (
     reviews_router,
     support_user_router,
     support_admin_router,
+    app_menu_router,
+    menu_admin_router,
     feature_flags_router,
     app_feature_flags_router,
 )
@@ -92,6 +94,8 @@ app.include_router(inbox_router)
 app.include_router(reviews_router)
 app.include_router(support_user_router)
 app.include_router(support_admin_router)
+app.include_router(app_menu_router)
+app.include_router(menu_admin_router)
 app.include_router(feature_flags_router)
 app.include_router(app_feature_flags_router)
 
