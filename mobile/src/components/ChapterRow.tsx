@@ -16,16 +16,18 @@ export interface ChapterRowProps {
   playing?: boolean;
   /** Not published yet: shown locked with a "Coming soon" tag. */
   comingSoon?: boolean;
+  /** The book needs buying or a subscription: still tappable (it starts the purchase), shown with a lock. */
+  locked?: boolean;
   onPress: () => void;
 }
 
 /** One chapter in a book's list: cover, numbered title, length, progress, play/pause. */
-export function ChapterRow({ title, coverUrl, duration, progress = 0, active, playing, comingSoon, onPress }: ChapterRowProps) {
+export function ChapterRow({ title, coverUrl, duration, progress = 0, active, playing, comingSoon, locked, onPress }: ChapterRowProps) {
   return (
     <Touchable
       onPress={onPress}
       disabled={comingSoon}
-      accessibilityLabel={comingSoon ? `${title}, coming soon` : `${playing ? 'Pause' : 'Play'} ${title}`}
+      accessibilityLabel={comingSoon ? `${title}, coming soon` : locked ? `${title}, locked` : `${playing ? 'Pause' : 'Play'} ${title}`}
       style={[styles.row, active && styles.active, comingSoon && styles.dim]}
     >
       <Cover uri={coverUrl} title={title} width={size.rowCover} />
@@ -48,7 +50,11 @@ export function ChapterRow({ title, coverUrl, duration, progress = 0, active, pl
         </View>
         {progress > 0 ? <ProgressBar value={progress} style={styles.bar} /> : null}
       </View>
-      <Icon name={comingSoon ? 'lock-closed' : playing ? 'pause-circle' : 'play-circle'} size="lg" color={comingSoon ? 'muted' : 'accent'} />
+      <Icon
+        name={comingSoon || locked ? 'lock-closed' : playing ? 'pause-circle' : 'play-circle'}
+        size="lg"
+        color={comingSoon || locked ? 'muted' : 'accent'}
+      />
     </Touchable>
   );
 }

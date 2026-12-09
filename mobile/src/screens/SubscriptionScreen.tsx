@@ -39,7 +39,8 @@ export function SubscriptionScreen() {
       setStatus(current);
       setOffers(await billing.getPlanOffers(plans));
     } catch (e: any) {
-      setError(e?.detail || e?.message || 'Could not load subscription plans');
+      // Raw store errors ('Failed to query product') mean nothing to a listener.
+      setError(e?.detail || 'Could not load plans from Google Play. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
