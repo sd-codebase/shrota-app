@@ -862,3 +862,42 @@ export interface SupportTicket {
 export interface SupportTicketDetail extends SupportTicket {
   messages: SupportMessage[];
 }
+
+// Google Play connection check and one-time bulk sync (admin Billing)
+export interface PlayCheck {
+  key: string;
+  label: string;
+  status: 'ok' | 'warn' | 'fail' | 'skipped';
+  detail: string;
+  hint?: string | null;
+}
+
+export interface PlayStatus {
+  ready: boolean;
+  summary: string;
+  package_name: string;
+  service_account_email?: string | null;
+  google_cloud_project?: string | null;
+  sync_enabled: boolean;
+  price_regions: string[];
+  listing_language: string;
+  rtdn_audience?: string | null;
+  rtdn_service_account?: string | null;
+  last_rtdn_at?: string | null;
+  sync_counts: { plans?: Record<string, number>; books?: Record<string, number> };
+  catalogue?: {
+    missing_in_play: { kind: string; name: string; product_id: string }[];
+    in_play_not_in_admin: string[];
+  } | null;
+  checks: PlayCheck[];
+}
+
+export interface BulkSyncState {
+  running: boolean;
+  started_at?: string | null;
+  finished_at?: string | null;
+  total: number;
+  done: number;
+  failed: number;
+  last_error?: string | null;
+}

@@ -77,6 +77,8 @@ import type {
   ReviewFilters,
   SupportTicket,
   SupportTicketDetail,
+  PlayStatus,
+  BulkSyncState,
 } from '../types';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
@@ -932,3 +934,11 @@ export const replySupportTicket = (id: string, text: string) =>
 
 export const closeSupportTicket = (id: string) =>
   request<SupportTicket>(`/support/tickets/${id}/close`, { method: 'POST' });
+
+// Google Play connection check and one-time bulk sync
+export const getPlayStatus = () => request<PlayStatus>('/billing/play-status');
+
+export const getBulkSyncState = () => request<BulkSyncState>('/billing/sync-all');
+
+export const startBulkSync = (onlyPending = true) =>
+  request<{ message?: string }>(`/billing/sync-all${toQuery({ only_pending: onlyPending })}`, { method: 'POST' });
