@@ -9,12 +9,14 @@ export interface BottomSheetProps {
   onClose: () => void;
   title?: string;
   children: React.ReactNode;
+  /** Pinned under the scrolling content (Apply / Cancel buttons). */
+  footer?: React.ReactNode;
   /** Largest share of the screen height the sheet may take (default 0.85). Content scrolls beyond it. */
   maxHeightRatio?: number;
 }
 
 /** Slide-up panel for choices and short flows (speed, sleep timer, purchase). Closes on scrim tap or back. */
-export function BottomSheet({ visible, onClose, title, children, maxHeightRatio = 0.85 }: BottomSheetProps) {
+export function BottomSheet({ visible, onClose, title, children, footer, maxHeightRatio = 0.85 }: BottomSheetProps) {
   const insets = useSafeAreaInsets();
   const [mounted, setMounted] = useState(visible);
   const progress = useRef(new Animated.Value(0)).current;
@@ -54,6 +56,7 @@ export function BottomSheet({ visible, onClose, title, children, maxHeightRatio 
           <ScrollView bounces={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {children}
           </ScrollView>
+          {footer ? <View style={styles.footer}>{footer}</View> : null}
         </Animated.View>
       </View>
     </Modal>
@@ -71,4 +74,5 @@ const styles = StyleSheet.create({
   },
   handle: { alignSelf: 'center', width: 40, height: size.progress, borderRadius: 2, backgroundColor: palette.handle, marginBottom: space.md },
   title: { paddingBottom: space.sm },
+  footer: { paddingTop: space.md },
 });
