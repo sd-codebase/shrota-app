@@ -15,6 +15,7 @@ from models.news import News
 from models.app_open_ad import AppOpenAd
 from models.activity import ActivitySession, ActivityEvent
 from models.listening import BookListenDaily, RoyaltySnapshot, RoyaltySnapshotLine
+from models.notification import Notification, NotificationRead
 from models.payment import SubscriptionPlan, StorePurchase, BookPurchase, ProcessedNotification
 from models.feature_flag import FeatureFlag, FeatureFlagUser
 from models.slug_redirect import SlugRedirect
@@ -55,6 +56,8 @@ __all__ = [
     "StorePurchase",
     "BookPurchase",
     "ProcessedNotification",
+    "Notification",
+    "NotificationRead",
     "FeatureFlag",
     "FeatureFlagUser",
     "SlugRedirect",
