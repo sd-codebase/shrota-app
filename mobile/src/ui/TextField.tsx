@@ -1,6 +1,6 @@
 import React, { forwardRef, useState } from 'react';
 import { StyleSheet, TextInput, TextInputProps, View } from 'react-native';
-import { color, fontFamily, radius, size, space } from '../theme';
+import { color, radius, size, space, typeStyle } from '../theme';
 import { Icon, IconName } from './Icon';
 import { IconButton } from './IconButton';
 import { Text } from './Text';
@@ -99,7 +99,7 @@ const styles = StyleSheet.create({
     backgroundColor: color.surface,
   },
   multiline: { minHeight: 120, alignItems: 'flex-start', paddingVertical: space.md },
-  input: { flex: 1, color: color.text, fontFamily: fontFamily.regular, fontSize: 16, paddingVertical: 0 },
+  input: { flex: 1, color: color.text, ...typeStyle('bodyLarge'), paddingVertical: 0 },
   inputMultiline: { textAlignVertical: 'top', minHeight: 96 },
   note: { marginTop: space.xs },
   clear: { width: 32, height: 32, marginRight: -space.sm },
