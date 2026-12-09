@@ -835,3 +835,28 @@ export interface ReviewFilters {
   rating?: number;
   search?: string;
 }
+
+// Support tickets (admin)
+export type SupportStatus = 'open' | 'answered' | 'closed';
+
+export interface SupportMessage {
+  id: string;
+  sender: 'user' | 'admin';
+  body: string;
+  created_at: string;
+}
+
+export interface SupportTicket {
+  id: string;
+  subject: string;
+  category: string;
+  status: SupportStatus;
+  created_at: string;
+  last_message_at: string;
+  user_name?: string | null;
+  user_email?: string | null;
+}
+
+export interface SupportTicketDetail extends SupportTicket {
+  messages: SupportMessage[];
+}
