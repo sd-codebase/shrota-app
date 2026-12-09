@@ -141,6 +141,7 @@ export function PreferencesModal({
                       <Chip
                         key={genre.id}
                         size="lg"
+                        fullWidth
                         label={genre.short_name || genre.name}
                         icon={selected ? 'checkmark' : undefined}
                         selected={selected}
@@ -154,6 +155,7 @@ export function PreferencesModal({
                       <Chip
                         key={language.id}
                         size="lg"
+                        fullWidth
                         label={language.name}
                         icon={selected ? 'checkmark' : undefined}
                         selected={selected}
