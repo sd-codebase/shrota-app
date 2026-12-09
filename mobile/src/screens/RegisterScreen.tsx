@@ -1,26 +1,13 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  StatusBar,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-  ActivityIndicator,
-  ScrollView,
-  Linking,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardAvoidingView, Linking, Platform, StyleSheet, View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { RootStackParamList } from '../types';
-import { APP_LINKS, SUPPORT_CONTACT } from '../constants/links';
+import { APP_LINKS } from '../constants/links';
+import { SupportContactButtons } from '../components/SupportContactButtons';
+import { color, radius, space } from '../theme';
+import { Button, Checkbox, Icon, Screen, Text, TextField } from '../ui';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type RegisterRouteProp = RouteProp<RootStackParamList, 'Register'>;
@@ -88,7 +75,6 @@ function formatDateInput(text: string): string {
 export function RegisterScreen() {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RegisterRouteProp>();
-  const { colors, isDark } = useTheme();
   const { registerAndLogin } = useAuth();
 
   const { whatsapp_number, country_code } = route.params;
@@ -99,6 +85,9 @@ export function RegisterScreen() {
   const [dateError, setDateError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const hasEmail = email.trim().length > 0;
   const hasBirthDate = birthDateText.trim().length === 10;
@@ -115,13 +104,16 @@ export function RegisterScreen() {
   };
 
   const handleRegister = async () => {
+    setNameError(null);
+    setEmailError(null);
+    setFormError(null);
     if (!name.trim()) {
-      Alert.alert('Error', 'Please enter your name');
+      setNameError('Please enter your name');
       return;
     }
 
     if (!email.trim()) {
-      Alert.alert('Error', 'Please enter your email');
+      setEmailError('Please enter your email');
       return;
     }
 
@@ -141,7 +133,7 @@ export function RegisterScreen() {
     }
 
     if (!termsAccepted) {
-      Alert.alert('Error', 'Please accept the Terms & Conditions and Privacy Policy');
+      setFormError('Please accept the Terms & Conditions and Privacy Policy');
       return;
     }
 
@@ -163,344 +155,103 @@ export function RegisterScreen() {
       });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : 'Registration failed';
-      Alert.alert('Error', message);
+      setFormError(message);
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <StatusBar
-        barStyle={isDark ? 'light-content' : 'dark-content'}
-        backgroundColor={colors.background}
-      />
+    <Screen
+      header={{ title: 'Create Account', subtitle: 'Join Shrota and start listening', onBack: () => navigation.goBack() }}
+      contentStyle={styles.content}
+    >
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        {/* Verified WhatsApp number (read-only) */}
+        <View style={styles.verified} accessible accessibilityLabel={`Verified WhatsApp number plus ${country_code} ${whatsapp_number}`}>
+          <Icon name="logo-whatsapp" color="success" />
+          <Text variant="bodyStrong" style={styles.verifiedNumber}>
+            +{country_code} {whatsapp_number}
+          </Text>
+          <Icon name="checkmark-circle" size="sm" color="success" />
+        </View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
-      >
-        <ScrollView
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          keyboardShouldPersistTaps="handled"
-        >
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
-            <Ionicons name="arrow-back" size={24} color={colors.text} />
-          </TouchableOpacity>
+        <View style={styles.fields}>
+          <TextField
+            label="Name"
+            required
+            leftIcon="person-outline"
+            placeholder="Your full name"
+            value={name}
+            onChangeText={(t) => {
+              setName(t);
+              setNameError(null);
+            }}
+            autoCapitalize="words"
+            error={nameError}
+          />
+          <TextField
+            label="Email"
+            required
+            leftIcon="mail-outline"
+            placeholder="your@email.com"
+            value={email}
+            onChangeText={(t) => {
+              setEmail(t);
+              setEmailError(null);
+            }}
+            autoCapitalize="none"
+            keyboardType="email-address"
+            error={emailError}
+          />
+          <TextField
+            label="Birth Date"
+            required
+            leftIcon="calendar-outline"
+            placeholder="DD/MM/YYYY"
+            value={birthDateText}
+            onChangeText={handleDateChange}
+            keyboardType="number-pad"
+            maxLength={10}
+            error={dateError}
+          />
+        </View>
 
-          <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.text }]}>Create Account</Text>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
-              Join Shrota and start listening
-            </Text>
-          </View>
+        <Checkbox checked={termsAccepted} onChange={setTermsAccepted} accessibilityLabel="I agree to the Terms and Conditions and Privacy Policy">
+          I agree to the{' '}
+          <Text variant="captionStrong" color="accent" onPress={() => Linking.openURL(APP_LINKS.termsAndConditions)}>
+            Terms & Conditions
+          </Text>{' '}
+          and{' '}
+          <Text variant="captionStrong" color="accent" onPress={() => Linking.openURL(APP_LINKS.privacyPolicy)}>
+            Privacy Policy
+          </Text>
+        </Checkbox>
 
-          <View style={styles.form}>
-            {/* Verified WhatsApp Number (read-only) */}
-            <View style={[styles.verifiedBadge, { backgroundColor: colors.card }]}>
-              <Ionicons name="logo-whatsapp" size={20} color="#25D366" />
-              <Text style={[styles.verifiedNumber, { color: colors.text }]}>
-                +{country_code} {whatsapp_number}
-              </Text>
-              <Ionicons name="checkmark-circle" size={18} color="#25D366" />
-            </View>
+        {formError ? (
+          <Text variant="caption" color="danger" style={styles.formError}>
+            {formError}
+          </Text>
+        ) : null}
 
-            {/* Name Input */}
-            <Text style={[styles.label, { color: colors.text }]}>Name *</Text>
-            <View
-              style={[
-                styles.inputContainer,
-                { backgroundColor: colors.inputBackground, borderColor: colors.border },
-              ]}
-            >
-              <Ionicons
-                name="person-outline"
-                size={24}
-                color={colors.textSecondary}
-                style={styles.inputIcon}
-              />
-              <TextInput
-                style={[styles.input, { color: colors.text }]}
-                placeholder="Your full name"
-                placeholderTextColor={colors.placeholder}
-                value={name}
-                onChangeText={setName}
-                autoCapitalize="words"
-              />
-            </View>
+        <View style={styles.cta}>
+          <Button label="Register" onPress={handleRegister} loading={isLoading} disabled={!canRegister} />
+        </View>
 
-            {/* Email Input */}
-            <Text style={[styles.label, { color: colors.text }]}>Email *</Text>
-            <View
-              style={[
-                styles.inputContainer,
-                { backgroundColor: colors.inputBackground, borderColor: colors.border },
-              ]}
-            >
-              <Ionicons
-                name="mail-outline"
-                size={24}
-                color={colors.textSecondary}
-                style={styles.inputIcon}
-              />
-              <TextInput
-                style={[styles.input, { color: colors.text }]}
-                placeholder="your@email.com"
-                placeholderTextColor={colors.placeholder}
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                keyboardType="email-address"
-              />
-            </View>
-
-            {/* Birth Date Input */}
-            <Text style={[styles.label, { color: colors.text }]}>Birth Date *</Text>
-            <View
-              style={[
-                styles.inputContainer,
-                { backgroundColor: colors.inputBackground, borderColor: dateError ? colors.brand.red : colors.border },
-              ]}
-            >
-              <Ionicons
-                name="calendar-outline"
-                size={24}
-                color={colors.textSecondary}
-                style={styles.inputIcon}
-              />
-              <TextInput
-                style={[styles.input, { color: colors.text }]}
-                placeholder="DD/MM/YYYY"
-                placeholderTextColor={colors.placeholder}
-                value={birthDateText}
-                onChangeText={handleDateChange}
-                keyboardType="number-pad"
-                maxLength={10}
-              />
-            </View>
-            {dateError && (
-              <Text style={[styles.errorText, { color: colors.brand.red }]}>{dateError}</Text>
-            )}
-
-            {/* Terms & Conditions Checkbox */}
-            <TouchableOpacity
-              style={styles.termsContainer}
-              onPress={() => setTermsAccepted(!termsAccepted)}
-              activeOpacity={0.7}
-            >
-              <View
-                style={[
-                  styles.checkbox,
-                  {
-                    borderColor: termsAccepted ? colors.brand.orange : colors.textSecondary,
-                    backgroundColor: termsAccepted ? colors.brand.orange : colors.inputBackground,
-                  },
-                ]}
-              >
-                {termsAccepted && (
-                  <Ionicons name="checkmark" size={12} color="#fff" />
-                )}
-              </View>
-              <Text style={[styles.termsText, { color: colors.textSecondary }]}>
-                I agree to the{' '}
-                <Text
-                  style={[styles.termsLink, { color: colors.brand.orange }]}
-                  onPress={() => Linking.openURL(APP_LINKS.termsAndConditions)}
-                >
-                  Terms & Conditions
-                </Text>
-                {' '}and{' '}
-                <Text
-                  style={[styles.termsLink, { color: colors.brand.orange }]}
-                  onPress={() => Linking.openURL(APP_LINKS.privacyPolicy)}
-                >
-                  Privacy Policy
-                </Text>
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.button,
-                { backgroundColor: canRegister ? colors.brand.orange : colors.border },
-              ]}
-              onPress={handleRegister}
-              disabled={isLoading || !canRegister}
-            >
-              {isLoading ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.buttonText}>Register</Text>
-              )}
-            </TouchableOpacity>
-
-            {/* Support Contact Section */}
-            <View style={styles.supportContainer}>
-              <Text style={[styles.supportText, { color: colors.textSecondary }]}>
-                Need help? Contact us
-              </Text>
-              <View style={styles.supportButtons}>
-                <TouchableOpacity
-                  style={[styles.supportButton, { backgroundColor: colors.card }]}
-                  onPress={() => Linking.openURL(SUPPORT_CONTACT.whatsappUrl)}
-                >
-                  <Ionicons name="logo-whatsapp" size={20} color="#25D366" />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.supportButton, { backgroundColor: colors.card }]}
-                  onPress={() => Linking.openURL(`tel:${SUPPORT_CONTACT.phone}`)}
-                >
-                  <Ionicons name="call" size={20} color={colors.brand.blue} />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.supportButton, { backgroundColor: colors.card }]}
-                  onPress={() => Linking.openURL(`mailto:${SUPPORT_CONTACT.email}?subject=Shrota App Support`)}
-                >
-                  <Ionicons name="mail" size={20} color={colors.brand.orange} />
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-        </ScrollView>
+        <View style={styles.support}>
+          <SupportContactButtons />
+        </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  keyboardView: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-  },
-  backButton: {
-    marginTop: 16,
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-  },
-  header: {
-    marginTop: 16,
-    marginBottom: 20,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-  },
-  subtitle: {
-    fontSize: 15,
-    marginTop: 4,
-  },
-  form: {
-    width: '100%',
-  },
-  verifiedBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 10,
-    marginBottom: 16,
-    gap: 8,
-  },
-  verifiedNumber: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 4,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    height: 44,
-    marginBottom: 10,
-  },
-  inputIcon: {
-    marginRight: 10,
-  },
-  input: {
-    flex: 1,
-    fontSize: 15,
-  },
-  errorText: {
-    fontSize: 12,
-    marginTop: -6,
-    marginBottom: 10,
-  },
-  hintText: {
-    fontSize: 12,
-    marginTop: -6,
-    marginBottom: 10,
-    marginLeft: 4,
-  },
-  termsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-    marginTop: 4,
-  },
-  checkbox: {
-    width: 18,
-    height: 18,
-    borderRadius: 4,
-    borderWidth: 1.5,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 8,
-  },
-  termsText: {
-    flex: 1,
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  termsLink: {
-    fontWeight: '600',
-  },
-  button: {
-    height: 46,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  supportContainer: {
-    alignItems: 'center',
-    marginTop: 32,
-    marginBottom: 16,
-  },
-  supportText: {
-    fontSize: 14,
-    marginBottom: 12,
-  },
-  supportButtons: {
-    flexDirection: 'row',
-    gap: 16,
-  },
-  supportButton: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  content: { paddingHorizontal: space.xxl, paddingTop: space.lg, paddingBottom: space.xxl },
+  verified: { flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: color.surface, marginBottom: space.lg },
+  verifiedNumber: { flex: 1 },
+  fields: { gap: space.md, marginBottom: space.md },
+  formError: { marginTop: space.xs },
+  cta: { marginTop: space.lg },
+  support: { marginTop: space.xxxl },
 });
