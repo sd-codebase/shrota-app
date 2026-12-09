@@ -1,7 +1,7 @@
 import { apiClient } from './apiClient';
 
 /** Features an admin can switch on for everyone or for chosen users. */
-export type FeatureFlagKey = 'payments';
+export type FeatureFlagKey = 'payments' | 'reviews' | 'support';
 
 export interface FeatureFlagsResponse {
   flags: Partial<Record<FeatureFlagKey, boolean>>;
