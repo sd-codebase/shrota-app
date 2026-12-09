@@ -1,14 +1,14 @@
 import React, { useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../context/AuthContext';
 import { RootStackParamList } from '../types';
-import { SUPPORT_CONTACT } from '../constants/links';
 import { CountryCodePicker, DEFAULT_COUNTRY_CODE } from '../components/CountryCodePicker';
 import { palette, radius, space } from '../theme';
-import { Button, IconButton, Screen, Text, TextField } from '../ui';
+import { SupportContactButtons } from '../components/SupportContactButtons';
+import { Button, Screen, Text, TextField } from '../ui';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -147,14 +147,7 @@ export function LoginScreen() {
             </View>
 
             <View style={styles.support}>
-              <Text variant="body" color="muted">
-                Need help? Contact us
-              </Text>
-              <View style={styles.supportButtons}>
-                <IconButton icon="logo-whatsapp" variant="surface" iconColor="success" label="WhatsApp support" onPress={() => Linking.openURL(SUPPORT_CONTACT.whatsappUrl)} />
-                <IconButton icon="call" variant="surface" iconColor="accent" label="Call support" onPress={() => Linking.openURL(`tel:${SUPPORT_CONTACT.phone}`)} />
-                <IconButton icon="mail" variant="surface" iconColor="accent" label="Email support" onPress={() => Linking.openURL(`mailto:${SUPPORT_CONTACT.email}?subject=Shrota App Support`)} />
-              </View>
+              <SupportContactButtons />
             </View>
           </View>
         </ScrollView>
@@ -174,6 +167,5 @@ const styles = StyleSheet.create({
   phoneRow: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
   phoneField: { flex: 1 },
   actions: { marginTop: space.lg, gap: space.xs },
-  support: { alignItems: 'center', marginTop: space.xxxl, gap: space.md },
-  supportButtons: { flexDirection: 'row', gap: space.lg },
+  support: { marginTop: space.xxxl },
 });
