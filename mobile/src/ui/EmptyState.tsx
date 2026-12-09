@@ -59,5 +59,5 @@ const styles = StyleSheet.create({
   wrap: { alignItems: 'center', paddingHorizontal: space.huge - 8, paddingVertical: space.xxxl },
   circle: { width: 84, height: 84, borderRadius: radius.pill, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center', marginBottom: space.lg },
   message: { marginTop: space.xs + 2 },
-  cta: { marginTop: space.xl, paddingHorizontal: space.xxxl },
+  cta: { marginTop: space.xl, paddingHorizontal: space.xxxl, alignSelf: 'center' },
 });

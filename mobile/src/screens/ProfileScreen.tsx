@@ -47,7 +47,9 @@ export function ProfileScreen() {
   const route = useRoute<RouteProp<ProfileStackParamList, 'ProfileMain'>>();
   const { user, token, logout, refreshUser } = useAuth();
   const billing = useBilling();
-  const paymentsEnabled = useFeatureFlags().isEnabled('payments');
+  const { isEnabled } = useFeatureFlags();
+  const paymentsEnabled = isEnabled('payments');
+  const supportEnabled = isEnabled('support');
 
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
   const [genres, setGenres] = useState<Genre[]>([]);
@@ -344,6 +346,7 @@ export function ProfileScreen() {
         </ListGroup>
 
         <ListGroup title="Support">
+          {supportEnabled ? <ListRow icon="help-buoy-outline" title="Help & support" subtitle="Message us and see our replies" onPress={() => (navigation as any).navigate('Support')} /> : null}
           <ListRow icon="logo-whatsapp" title="WhatsApp support" onPress={() => openLink(SUPPORT_CONTACT.whatsappUrl)} />
           <ListRow icon="call-outline" title="Call support" onPress={() => openLink(`tel:${SUPPORT_CONTACT.phone}`)} />
           <ListRow icon="mail-outline" title="Email support" onPress={() => openLink(`mailto:${SUPPORT_CONTACT.email}?subject=Shrota App Support`)} />

@@ -297,6 +297,8 @@ export type RootStackParamList = {
   Player: { book: AudioBook; chapterIndex?: number };
   Subscription: undefined;
   Notifications: undefined;
+  Support: undefined;
+  SupportTicket: { ticketId: string };
   Reviews: { bookId: string; bookTitle: string };
   // Development only: every design-system component on one screen
   DesignGallery: undefined;

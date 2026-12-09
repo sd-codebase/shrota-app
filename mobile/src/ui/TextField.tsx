@@ -13,11 +13,13 @@ export interface TextFieldProps extends Omit<TextInputProps, 'style'> {
   leftIcon?: IconName;
   /** Element shown at the right inside the field (a button, a unit...). */
   right?: React.ReactNode;
+  /** A multiline field that starts one line tall and grows (chat reply boxes). */
+  compact?: boolean;
 }
 
 /** The one text input: label above, border turns orange on focus and red on error. */
 export const TextField = forwardRef<TextInput, TextFieldProps>(function TextField(
-  { label, required, error, helper, leftIcon, right, multiline, onFocus, onBlur, ...rest },
+  { label, required, error, helper, leftIcon, right, multiline, compact, onFocus, onBlur, ...rest },
   ref,
 ) {
   const [focused, setFocused] = useState(false);
@@ -30,7 +32,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
           {required ? <Text variant="bodyStrong" color="accent">{' *'}</Text> : null}
         </Text>
       ) : null}
-      <View style={[styles.field, multiline ? styles.multiline : { height: size.input }, { borderColor: border }]}>
+      <View style={[styles.field, multiline ? (compact ? styles.compact : styles.multiline) : { height: size.input }, { borderColor: border }]}>
         {leftIcon ? <Icon name={leftIcon} size="md" color="muted" /> : null}
         <TextInput
           ref={ref}
@@ -47,7 +49,7 @@ export const TextField = forwardRef<TextInput, TextFieldProps>(function TextFiel
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[styles.input, multiline ? styles.inputMultiline : null]}
+          style={[styles.input, multiline ? (compact ? styles.inputCompact : styles.inputMultiline) : null]}
         />
         {right}
       </View>
@@ -101,6 +103,8 @@ const styles = StyleSheet.create({
   multiline: { minHeight: 120, alignItems: 'flex-start', paddingVertical: space.md },
   input: { flex: 1, color: color.text, ...typeStyle('bodyLarge'), paddingVertical: 0 },
   inputMultiline: { textAlignVertical: 'top', minHeight: 96 },
+  compact: { minHeight: size.input, maxHeight: 140, alignItems: 'center', paddingVertical: space.sm },
+  inputCompact: { textAlignVertical: 'center', maxHeight: 120 },
   note: { marginTop: space.xs },
   clear: { width: 32, height: 32, marginRight: -space.sm },
 });
