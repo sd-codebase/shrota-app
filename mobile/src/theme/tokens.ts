@@ -130,6 +130,8 @@ export const size = {
   miniPlayer: 58,
   avatar: 36,
   avatarLarge: 88,
+  /** Photo at the top of a writer / narrator / publisher page. */
+  avatarHero: 120,
   rowCover: 72,
   /** Large cover at the top of a book page. */
   coverHero: 220,
