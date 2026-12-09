@@ -19,6 +19,8 @@ import { AuthorDetailsScreen } from '../screens/AuthorDetailsScreen';
 import { ArtistDetailsScreen } from '../screens/ArtistDetailsScreen';
 import { PublicationDetailsScreen } from '../screens/PublicationDetailsScreen';
 import { GenreDetailsScreen } from '../screens/GenreDetailsScreen';
+import { SupportScreen } from '../screens/SupportScreen';
+import { SupportTicketScreen } from '../screens/SupportTicketScreen';
 import { ReviewsScreen } from '../screens/ReviewsScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { DeepLinkHandlerScreen } from '../screens/DeepLinkHandlerScreen';
@@ -263,6 +265,8 @@ export function AppNavigator() {
           <RootStack.Screen name="Subscription" component={SubscriptionScreen} />
           <RootStack.Screen name="Notifications" component={NotificationsScreen} />
           <RootStack.Screen name="Reviews" component={ReviewsScreen} />
+          <RootStack.Screen name="Support" component={SupportScreen} />
+          <RootStack.Screen name="SupportTicket" component={SupportTicketScreen} />
 
           {/* Development only: open with  adb shell am start -a android.intent.action.VIEW -d shrota://dev/gallery */}
           {__DEV__ ? <RootStack.Screen name="DesignGallery" component={DesignGalleryScreen} /> : null}
