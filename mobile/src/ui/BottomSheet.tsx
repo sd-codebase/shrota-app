@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Dimensions, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, Dimensions, Keyboard, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { color, motion, palette, radius, size, space } from '../theme';
 import { Text } from './Text';
@@ -21,6 +21,17 @@ export function BottomSheet({ visible, onClose, title, children, footer, maxHeig
   const [mounted, setMounted] = useState(visible);
   const progress = useRef(new Animated.Value(0)).current;
   const height = Dimensions.get('window').height;
+  const [keyboard, setKeyboard] = useState(0);
+
+  // Android does not resize a Modal for the keyboard, so lift the sheet and shrink its scroll area by hand.
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setKeyboard(e.endCoordinates.height + space.lg));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(0));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
 
   useEffect(() => {
     if (visible) {
@@ -43,7 +54,11 @@ export function BottomSheet({ visible, onClose, title, children, footer, maxHeig
         <Animated.View
           style={[
             styles.sheet,
-            { maxHeight: height * maxHeightRatio, paddingBottom: insets.bottom + space.xl },
+            {
+              maxHeight: Math.min(height * maxHeightRatio, height - keyboard - insets.top - space.xl),
+              marginBottom: keyboard,
+              paddingBottom: keyboard ? space.md : insets.bottom + space.xl,
+            },
             { transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] },
           ]}
         >
