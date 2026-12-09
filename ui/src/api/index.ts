@@ -70,6 +70,8 @@ import type {
   StorePurchaseFilters,
   FeatureFlag,
   FeatureFlagDetail,
+  MenuItem,
+  MenuItemInput,
 } from '../types';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
@@ -885,3 +887,15 @@ export const addFeatureFlagUser = (key: string, userId: string) =>
 
 export const removeFeatureFlagUser = (key: string, userId: string) =>
   request<FeatureFlagDetail>(`/feature-flags/${key}/users/${userId}`, { method: 'DELETE' });
+
+// App menu: rows of the Profile menu the mobile app reads from /v1/app-menu
+export const getMenuItems = () => request<MenuItem[]>('/menu-items');
+
+export const createMenuItem = (data: MenuItemInput) =>
+  request<MenuItem>('/menu-items', { method: 'POST', body: JSON.stringify(data) });
+
+export const updateMenuItem = (id: string, data: MenuItemInput) =>
+  request<MenuItem>(`/menu-items/${id}`, { method: 'PUT', body: JSON.stringify(data) });
+
+export const deleteMenuItem = (id: string) =>
+  request<void>(`/menu-items/${id}`, { method: 'DELETE' });
