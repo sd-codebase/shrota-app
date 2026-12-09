@@ -1,34 +1,19 @@
-import React, { useCallback, useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  StyleSheet,
-  StatusBar,
-  Alert,
-  ScrollView,
-  ActivityIndicator,
-} from 'react-native';
-import { Image } from 'expo-image';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation, CompositeNavigationProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Ionicons } from '@expo/vector-icons';
 import { usePlayer } from '../context/PlayerContext';
 import { useDownload } from '../context/DownloadContext';
-import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { useFeatureFlags } from '../context/FeatureFlagsContext';
 import { formatBytes } from '../services/downloadService';
 import { getThumbnailUrl, DOWNLOAD_FEATURE_ENABLED } from '../config';
-import { useCurrentBook, useIsPlaying, usePlayerStore } from '../stores/playerStore';
-import {
-  getContinueListening,
-  getCompletedBooks,
-  getLikedBooks,
-} from '../services/userActivityApi';
+import { useCurrentBook, useIsPlaying } from '../stores/playerStore';
+import { getContinueListening, getCompletedBooks, getLikedBooks } from '../services/userActivityApi';
 import { DownloadedBook, RootStackParamList, BookshelfStackParamList, BookProgress, LikedBook, AudioBook } from '../types';
 import { formatDuration } from '../utils/formatters';
+import { pagePadding, space } from '../theme';
+import { BookCardData, BookRow, ChipRow, Dialog, EmptyState, IconButton, Screen, Skeleton } from '../ui';
 
 type NavigationProp = CompositeNavigationProp<
   NativeStackNavigationProp<BookshelfStackParamList>,
@@ -37,63 +22,61 @@ type NavigationProp = CompositeNavigationProp<
 
 type TabType = 'continue' | 'downloaded' | 'listened' | 'liked';
 
-interface Tab {
-  key: TabType;
-  label: string;
-  icon: string;
-  iconFocused: string;
-}
-
-const ALL_TABS: Tab[] = [
-  { key: 'continue', label: 'Continue', icon: 'play-circle-outline', iconFocused: 'play-circle' },
-  { key: 'downloaded', label: 'Downloaded', icon: 'download-outline', iconFocused: 'download' },
-  { key: 'listened', label: 'Listened', icon: 'checkmark-circle-outline', iconFocused: 'checkmark-circle' },
-  { key: 'liked', label: 'Favourites', icon: 'heart-outline', iconFocused: 'heart' },
+const ALL_TABS = [
+  { key: 'continue' as const, label: 'Continue', icon: 'play-circle-outline' as const },
+  { key: 'downloaded' as const, label: 'Downloaded', icon: 'download-outline' as const },
+  { key: 'listened' as const, label: 'Listened', icon: 'checkmark-circle-outline' as const },
+  { key: 'liked' as const, label: 'Favourites', icon: 'heart-outline' as const },
 ];
 
-// Filter out 'downloaded' tab if feature is disabled
-const TABS: Tab[] = DOWNLOAD_FEATURE_ENABLED
-  ? ALL_TABS
-  : ALL_TABS.filter(tab => tab.key !== 'downloaded');
+// The Downloaded tab disappears when the feature is switched off.
+const TABS = DOWNLOAD_FEATURE_ENABLED ? ALL_TABS : ALL_TABS.filter((t) => t.key !== 'downloaded');
+
+const EMPTY: Record<TabType, { icon: React.ComponentProps<typeof EmptyState>['icon']; title: string; message: string }> = {
+  continue: { icon: 'play-circle-outline', title: 'Nothing in progress', message: 'Audiobooks you start listening to will appear here.' },
+  downloaded: { icon: 'download-outline', title: 'No downloads', message: 'Download audiobooks to listen offline. Open a book and tap the download icon.' },
+  listened: { icon: 'checkmark-circle-outline', title: 'Nothing finished yet', message: "Audiobooks you've finished listening to will appear here." },
+  liked: { icon: 'heart-outline', title: 'No favourites', message: 'Tap the heart icon on any audiobook to add it to your favourites.' },
+};
+
+/** What the book page needs from a progress / favourite entry: it loads the chapters itself. */
+function stubBook(id: string, title: string | undefined, authors: string[] | undefined, thumbnail: string | undefined, duration: number | undefined): AudioBook {
+  return {
+    id,
+    title: title || 'Unknown',
+    author: authors?.join(', ') || 'Unknown Author',
+    thumbnail: thumbnail ? getThumbnailUrl(thumbnail) : '',
+    chapters: [],
+    duration: duration || 0,
+    description: '',
+  };
+}
 
 export function DownloadsScreen() {
   const navigation = useNavigation<NavigationProp>();
   const { playBook, togglePlayPause } = usePlayer();
   const { downloads, refreshDownloads, deleteDownload } = useDownload();
-  const { colors, isDark } = useTheme();
   const { isAuthenticated } = useAuth();
+  const { isEnabled } = useFeatureFlags();
+  const paymentsEnabled = isEnabled('payments');
   const [activeTab, setActiveTab] = useState<TabType>('continue');
+  const [confirmDelete, setConfirmDelete] = useState<DownloadedBook | null>(null);
 
-  // Use Zustand store for current playing state
   const currentBook = useCurrentBook();
   const isPlaying = useIsPlaying();
 
-  // Data states
   const [continueBooks, setContinueBooks] = useState<BookProgress[]>([]);
   const [listenedBooks, setListenedBooks] = useState<BookProgress[]>([]);
   const [likedBooks, setLikedBooks] = useState<LikedBook[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // Fetch data when tab changes or screen focuses
   const fetchTabData = useCallback(async () => {
     if (!isAuthenticated) return;
-
     setLoading(true);
     try {
-      switch (activeTab) {
-        case 'continue':
-          const continueData = await getContinueListening();
-          setContinueBooks(continueData);
-          break;
-        case 'listened':
-          const listenedData = await getCompletedBooks();
-          setListenedBooks(listenedData);
-          break;
-        case 'liked':
-          const likedData = await getLikedBooks();
-          setLikedBooks(likedData);
-          break;
-      }
+      if (activeTab === 'continue') setContinueBooks(await getContinueListening());
+      else if (activeTab === 'listened') setListenedBooks(await getCompletedBooks());
+      else if (activeTab === 'liked') setLikedBooks(await getLikedBooks());
     } catch (error) {
       console.log('Failed to fetch data:', error);
     } finally {
@@ -112,520 +95,114 @@ export function DownloadsScreen() {
     fetchTabData();
   }, [activeTab]);
 
-  const sortedDownloads = [...downloads].sort((a, b) => b.downloadedAt - a.downloadedAt);
+  const sortedDownloads = useMemo(() => [...downloads].sort((a, b) => b.downloadedAt - a.downloadedAt), [downloads]);
 
-  const handlePlayDownloaded = async (book: DownloadedBook) => {
-    await playBook(book);
-  };
+  const progressRow = (p: BookProgress): { card: BookCardData; open: () => void } => ({
+    card: {
+      id: p.id,
+      title: p.book_title || 'Unknown',
+      subtitle: `${p.book_author_names?.join(', ') || 'Unknown Author'} · Ch. ${p.current_chapter_index + 1}`,
+      coverUrl: p.book_thumbnail ? getThumbnailUrl(p.book_thumbnail) : null,
+      progress: p.is_completed ? undefined : p.progress_percentage / 100,
+    },
+    open: () => navigation.navigate('BookDetails', { book: stubBook(p.book_id, p.book_title, p.book_author_names, p.book_thumbnail, p.book_duration) }),
+  });
 
-  const handlePlayProgress = async (progress: BookProgress) => {
-    // Create AudioBook from progress data
-    const audioBook: AudioBook = {
-      id: progress.book_id,
-      title: progress.book_title || 'Unknown',
-      author: progress.book_author_names?.join(', ') || 'Unknown Author',
-      thumbnail: progress.book_thumbnail ? getThumbnailUrl(progress.book_thumbnail) : '',
-      chapters: [], // Will be loaded when playing
-      duration: progress.book_duration || 0,
-      description: '',
-    };
-    navigation.navigate('BookDetails', { book: audioBook });
-  };
+  const likedRow = (l: LikedBook): { card: BookCardData; open: () => void } => ({
+    card: {
+      id: l.id,
+      title: l.book_title || 'Unknown',
+      subtitle: l.book_author_names?.join(', ') || 'Unknown Author',
+      coverUrl: l.book_thumbnail ? getThumbnailUrl(l.book_thumbnail) : null,
+      durationSeconds: l.book_duration,
+    },
+    open: () => navigation.navigate('BookDetails', { book: stubBook(l.book_id, l.book_title, l.book_author_names, l.book_thumbnail, l.book_duration) }),
+  });
 
-  const handlePlayLiked = async (liked: LikedBook) => {
-    const audioBook: AudioBook = {
-      id: liked.book_id,
-      title: liked.book_title || 'Unknown',
-      author: liked.book_author_names?.join(', ') || 'Unknown Author',
-      thumbnail: liked.book_thumbnail ? getThumbnailUrl(liked.book_thumbnail) : '',
-      chapters: [],
-      duration: liked.book_duration || 0,
-      description: '',
-    };
-    navigation.navigate('BookDetails', { book: audioBook });
-  };
+  const downloadedRow = (d: DownloadedBook): { card: BookCardData; open: () => void } => ({
+    card: {
+      id: d.id,
+      title: d.title,
+      subtitle: `${d.author} · ${formatBytes(d.totalSize)}`,
+      coverUrl: d.thumbnail || null,
+      durationSeconds: d.duration,
+    },
+    open: async () => {
+      if (currentBook?.id === d.id && isPlaying) await togglePlayPause();
+      else await playBook(d);
+    },
+  });
 
-  const handleDelete = (book: DownloadedBook) => {
-    Alert.alert(
-      'Delete Download',
-      `Are you sure you want to remove "${book.title}" from your downloads?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: async () => {
-            await deleteDownload(book.id);
-          },
-        },
-      ]
-    );
-  };
-
-
-  const renderDownloadedItem = ({ item }: { item: DownloadedBook }) => {
-    const isThisBookPlaying = currentBook?.id === item.id && isPlaying;
-
-    const handlePress = async () => {
-      if (isThisBookPlaying) {
-        await togglePlayPause();
-      } else {
-        await handlePlayDownloaded(item);
-      }
-    };
-
-    return (
-      <TouchableOpacity
-        style={[styles.item, { backgroundColor: colors.card }]}
-        onPress={handlePress}
-        activeOpacity={0.8}
-      >
-        <Image
-          source={{ uri: item.thumbnail }}
-          style={[styles.thumbnail, { backgroundColor: colors.backgroundSecondary }]}
-          priority="high"
-          cachePolicy="memory-disk"
-          contentFit="cover"
-        />
-        <View style={styles.itemInfo}>
-          <Text style={[styles.itemTitle, { color: colors.text }]} numberOfLines={2}>
-            {item.title}
-          </Text>
-          <Text style={[styles.itemAuthor, { color: colors.textSecondary }]} numberOfLines={1}>
-            {item.author}
-          </Text>
-          <View style={styles.itemMeta}>
-            <Text style={[styles.itemDuration, { color: colors.textSecondary }]}>
-              {formatDuration(item.duration)}
-            </Text>
-            <Text style={[styles.itemSize, { color: colors.textSecondary }]}>
-              {formatBytes(item.totalSize)}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.itemActions}>
-          <Ionicons
-            name={isThisBookPlaying ? 'pause-circle' : 'play-circle'}
-            size={32}
-            color={colors.brand.orange}
-          />
-          <TouchableOpacity
-            style={styles.deleteButton}
-            onPress={() => handleDelete(item)}
-          >
-            <Ionicons name="trash-outline" size={22} color={colors.brand.red} />
-          </TouchableOpacity>
-        </View>
-      </TouchableOpacity>
-    );
-  };
-
-  const renderProgressItem = ({ item }: { item: BookProgress }) => {
-    const isThisBookPlaying = currentBook?.id === item.book_id && isPlaying;
-
-    const handlePress = () => {
-      if (isThisBookPlaying) {
-        togglePlayPause();
-      } else {
-        handlePlayProgress(item);
-      }
-    };
-
-    return (
-      <TouchableOpacity
-        style={[styles.item, { backgroundColor: colors.card }]}
-        onPress={handlePress}
-        activeOpacity={0.8}
-      >
-        <View style={styles.thumbnailContainer}>
-          <Image
-            source={{ uri: getThumbnailUrl(item.book_thumbnail || '') }}
-            style={[styles.thumbnail, { backgroundColor: colors.backgroundSecondary }]}
-            priority="high"
-            cachePolicy="memory-disk"
-            contentFit="cover"
-          />
-          {/* Progress overlay */}
-          <View style={[styles.progressOverlay, { backgroundColor: colors.backgroundSecondary }]}>
-            <View
-              style={[
-                styles.progressFill,
-                { backgroundColor: colors.brand.orange, width: `${item.progress_percentage}%` },
-              ]}
-            />
-          </View>
-        </View>
-        <View style={styles.itemInfo}>
-          <Text style={[styles.itemTitle, { color: colors.text }]} numberOfLines={2}>
-            {item.book_title}
-          </Text>
-          <Text style={[styles.itemAuthor, { color: colors.textSecondary }]} numberOfLines={1}>
-            {item.book_author_names?.join(', ') || 'Unknown Author'}
-          </Text>
-          <View style={styles.itemMeta}>
-            <Text style={[styles.itemDuration, { color: colors.textSecondary }]}>
-              Ch. {item.current_chapter_index + 1}
-            </Text>
-            <Text style={[styles.itemSize, { color: colors.brand.orange }]}>
-              {Math.round(item.progress_percentage)}%
-            </Text>
-          </View>
-        </View>
-        <Ionicons
-          name={isThisBookPlaying ? 'pause-circle' : 'play-circle'}
-          size={32}
-          color={colors.brand.orange}
-        />
-      </TouchableOpacity>
-    );
-  };
-
-  const renderLikedItem = ({ item }: { item: LikedBook }) => {
-    const isThisBookPlaying = currentBook?.id === item.book_id && isPlaying;
-
-    return (
-      <TouchableOpacity
-        style={[styles.item, { backgroundColor: colors.card }]}
-        onPress={() => handlePlayLiked(item)}
-        activeOpacity={0.8}
-      >
-        <Image
-          source={{ uri: getThumbnailUrl(item.book_thumbnail || '') }}
-          style={[styles.thumbnail, { backgroundColor: colors.backgroundSecondary }]}
-          priority="high"
-          cachePolicy="memory-disk"
-          contentFit="cover"
-        />
-        <View style={styles.itemInfo}>
-          <Text style={[styles.itemTitle, { color: colors.text }]} numberOfLines={2}>
-            {item.book_title}
-          </Text>
-          <Text style={[styles.itemAuthor, { color: colors.textSecondary }]} numberOfLines={1}>
-            {item.book_author_names?.join(', ') || 'Unknown Author'}
-          </Text>
-          <View style={styles.itemMeta}>
-            <Text style={[styles.itemDuration, { color: colors.textSecondary }]}>
-              {formatDuration(item.book_duration || 0)}
-            </Text>
-          </View>
-        </View>
-        <View style={styles.itemActions}>
-          {isThisBookPlaying && (
-            <Ionicons name="pause-circle" size={28} color={colors.brand.orange} style={{ marginRight: 8 }} />
-          )}
-          <Ionicons name="heart" size={24} color={colors.brand.red} />
-        </View>
-      </TouchableOpacity>
-    );
-  };
-
-  const renderEmptyState = (icon: string, title: string, description: string) => (
-    <View style={styles.emptyContainer}>
-      <Ionicons name={icon as any} size={64} color={colors.textSecondary} />
-      <Text style={[styles.emptyTitle, { color: colors.text }]}>{title}</Text>
-      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>{description}</Text>
-    </View>
+  const list = <T,>(data: T[], build: (item: T) => { card: BookCardData; open: () => void }, key: (item: T) => string, trailing?: (item: T) => React.ReactNode) => (
+    <FlatList
+      data={data}
+      keyExtractor={key}
+      contentContainerStyle={[styles.list, data.length === 0 && styles.listEmpty]}
+      ItemSeparatorComponent={Gap}
+      renderItem={({ item }) => {
+        const { card, open } = build(item);
+        return <BookRow book={card} paymentsEnabled={paymentsEnabled} onPress={open} trailing={trailing?.(item)} />;
+      }}
+      ListEmptyComponent={<EmptyState {...EMPTY[activeTab]} />}
+      showsVerticalScrollIndicator={false}
+    />
   );
 
-  const renderLoginPrompt = () => (
-    <View style={styles.emptyContainer}>
-      <Ionicons name="person-outline" size={64} color={colors.textSecondary} />
-      <Text style={[styles.emptyTitle, { color: colors.text }]}>Login Required</Text>
-      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-        Please login to track your listening progress
-      </Text>
-    </View>
-  );
-
-  const renderTabContent = () => {
-    if (loading && activeTab !== 'downloaded') {
-      return (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.brand.orange} />
-        </View>
-      );
-    }
-
-    switch (activeTab) {
-      case 'continue':
-        if (!isAuthenticated) return renderLoginPrompt();
-        return (
-          <FlatList
-            data={continueBooks}
-            keyExtractor={(item) => item.id}
-            renderItem={renderProgressItem}
-            contentContainerStyle={[
-              styles.listContent,
-              continueBooks.length === 0 && styles.emptyListContent,
-              currentBook && styles.listContentWithPlayer,
-            ]}
-            ListEmptyComponent={() =>
-              renderEmptyState(
-                'play-circle-outline',
-                'Continue Listening',
-                'Your in-progress audiobooks will appear here. Start listening to see them.'
-              )
-            }
-            showsVerticalScrollIndicator={false}
-          />
-        );
-
-      case 'downloaded':
-        return (
-          <FlatList
-            data={sortedDownloads}
-            keyExtractor={(item) => item.id}
-            renderItem={renderDownloadedItem}
-            contentContainerStyle={[
-              styles.listContent,
-              sortedDownloads.length === 0 && styles.emptyListContent,
-              currentBook && styles.listContentWithPlayer,
-            ]}
-            ListEmptyComponent={() =>
-              renderEmptyState(
-                'download-outline',
-                'No Downloads',
-                'Download audiobooks to listen offline. Open a book and tap the download icon.'
-              )
-            }
-            showsVerticalScrollIndicator={false}
-          />
-        );
-
-      case 'listened':
-        if (!isAuthenticated) return renderLoginPrompt();
-        return (
-          <FlatList
-            data={listenedBooks}
-            keyExtractor={(item) => item.id}
-            renderItem={renderProgressItem}
-            contentContainerStyle={[
-              styles.listContent,
-              listenedBooks.length === 0 && styles.emptyListContent,
-              currentBook && styles.listContentWithPlayer,
-            ]}
-            ListEmptyComponent={() =>
-              renderEmptyState(
-                'checkmark-circle-outline',
-                'Listened',
-                "Audiobooks you've finished listening to will appear here."
-              )
-            }
-            showsVerticalScrollIndicator={false}
-          />
-        );
-
-      case 'liked':
-        if (!isAuthenticated) return renderLoginPrompt();
-        return (
-          <FlatList
-            data={likedBooks}
-            keyExtractor={(item) => item.id}
-            renderItem={renderLikedItem}
-            contentContainerStyle={[
-              styles.listContent,
-              likedBooks.length === 0 && styles.emptyListContent,
-              currentBook && styles.listContentWithPlayer,
-            ]}
-            ListEmptyComponent={() =>
-              renderEmptyState(
-                'heart-outline',
-                'No Favourites',
-                'Tap the heart icon on any audiobook to add it to your favourites.'
-              )
-            }
-            showsVerticalScrollIndicator={false}
-          />
-        );
-
-      default:
-        return null;
-    }
-  };
+  let body: React.ReactNode;
+  if (activeTab !== 'downloaded' && !isAuthenticated) {
+    body = <EmptyState icon="person-outline" title="Login required" message="Please log in to keep track of your listening." />;
+  } else if (loading && activeTab !== 'downloaded') {
+    body = (
+      <View style={styles.list}>
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} height={76} />
+        ))}
+      </View>
+    );
+  } else if (activeTab === 'continue') {
+    body = list(continueBooks, progressRow, (p) => p.id);
+  } else if (activeTab === 'listened') {
+    body = list(listenedBooks, progressRow, (p) => p.id);
+  } else if (activeTab === 'liked') {
+    body = list(likedBooks, likedRow, (l) => l.id);
+  } else {
+    body = list(sortedDownloads, downloadedRow, (d) => d.id, (d) => (
+      <IconButton icon="trash-outline" iconColor="danger" label={`Delete download: ${d.title}`} onPress={() => setConfirmDelete(d)} />
+    ));
+  }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
-      <StatusBar
-        barStyle={isDark ? 'light-content' : 'dark-content'}
-        backgroundColor={colors.background}
+    <Screen header={{ title: 'Library' }} scroll={false}>
+      <View style={styles.tabs}>
+        <ChipRow options={TABS.map(({ key, label, icon }) => ({ key, label, icon }))} value={activeTab} onChange={setActiveTab} />
+      </View>
+      {body}
+      <Dialog
+        visible={confirmDelete !== null}
+        title="Delete download"
+        message={confirmDelete ? `Remove "${confirmDelete.title}" from your downloads?` : undefined}
+        cancel={{ label: 'Cancel', onPress: () => setConfirmDelete(null) }}
+        confirm={{
+          label: 'Delete',
+          destructive: true,
+          onPress: async () => {
+            const book = confirmDelete;
+            setConfirmDelete(null);
+            if (book) await deleteDownload(book.id);
+          },
+        }}
       />
-
-      <View style={styles.header}>
-        <Text style={[styles.headerTitle, { color: colors.text }]}>Bookshelf</Text>
-      </View>
-
-      {/* Tabs */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.tabsContainer}
-        style={styles.tabsScrollView}
-      >
-        {TABS.map((tab) => {
-          const isActive = activeTab === tab.key;
-          return (
-            <TouchableOpacity
-              key={tab.key}
-              style={[
-                styles.tab,
-                { backgroundColor: isActive ? colors.brand.orange : colors.card },
-              ]}
-              onPress={() => setActiveTab(tab.key)}
-              activeOpacity={0.7}
-            >
-              <Ionicons
-                name={(isActive ? tab.iconFocused : tab.icon) as any}
-                size={18}
-                color={isActive ? '#fff' : colors.textSecondary}
-              />
-              <Text
-                style={[
-                  styles.tabLabel,
-                  { color: isActive ? '#fff' : colors.textSecondary },
-                ]}
-              >
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
-
-      {/* Tab Content */}
-      <View style={styles.contentContainer}>
-        {renderTabContent()}
-      </View>
-
-    </SafeAreaView>
+    </Screen>
   );
 }
 
+function Gap() {
+  return <View style={styles.gap} />;
+}
+
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  header: {
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 12,
-  },
-  headerTitle: {
-    fontSize: 28,
-    fontWeight: '800',
-  },
-  tabsScrollView: {
-    flexGrow: 0,
-  },
-  tabsContainer: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    gap: 10,
-  },
-  tab: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 20,
-    gap: 6,
-  },
-  tabLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  contentContainer: {
-    flex: 1,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  listContent: {
-    paddingHorizontal: 16,
-    paddingBottom: 80,
-  },
-  emptyListContent: {
-    flex: 1,
-  },
-  listContentWithPlayer: {
-    paddingBottom: 140,
-  },
-  item: {
-    flexDirection: 'row',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 12,
-    alignItems: 'center',
-  },
-  thumbnailContainer: {
-    position: 'relative',
-  },
-  thumbnail: {
-    width: 80,
-    height: 80,
-    borderRadius: 8,
-  },
-  progressOverlay: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    height: 4,
-    borderBottomLeftRadius: 8,
-    borderBottomRightRadius: 8,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-  },
-  itemInfo: {
-    flex: 1,
-    marginLeft: 12,
-    justifyContent: 'center',
-  },
-  itemTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  itemAuthor: {
-    fontSize: 14,
-    marginTop: 4,
-  },
-  itemMeta: {
-    flexDirection: 'row',
-    marginTop: 8,
-    gap: 12,
-  },
-  itemDuration: {
-    fontSize: 12,
-  },
-  itemSize: {
-    fontSize: 12,
-  },
-  itemActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  deleteButton: {
-    justifyContent: 'center',
-    paddingLeft: 12,
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 40,
-  },
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    marginTop: 16,
-  },
-  emptyText: {
-    fontSize: 14,
-    textAlign: 'center',
-    marginTop: 8,
-    lineHeight: 22,
-  },
+  tabs: { paddingVertical: space.sm },
+  list: { paddingHorizontal: pagePadding, paddingTop: space.sm, paddingBottom: space.xxl * 3, gap: space.sm },
+  listEmpty: { flexGrow: 1, justifyContent: 'center' },
+  gap: { height: space.sm },
 });
