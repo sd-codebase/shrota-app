@@ -15,6 +15,7 @@ export interface Genre {
   id: string;
   name: string;
   slug: string;
+  short_name?: string | null;
   description?: string;
   thumbnail?: string;
   is_adult: boolean;
@@ -24,6 +25,7 @@ export interface Genre {
 
 export interface GenreCreate {
   name: string;
+  short_name?: string | null;  // compact label for the app's home rows; blank = use the name
   slug?: string;  // URL slug; blank = generate from the name
   description?: string;
   thumbnail?: string;

@@ -187,6 +187,12 @@ function Genres() {
       key: 'name',
     },
     {
+      title: 'Short name',
+      dataIndex: 'short_name',
+      key: 'short_name',
+      render: (text?: string | null) => text || '-',
+    },
+    {
       title: 'Website link',
       dataIndex: 'slug',
       key: 'slug',
@@ -274,6 +280,13 @@ function Genres() {
             rules={[{ required: true, message: 'Please enter name' }]}
           >
             <Input placeholder="e.g., Fiction" />
+          </Form.Item>
+          <Form.Item
+            name="short_name"
+            label="Short name (optional)"
+            extra="A compact title for the app's home rows, such as Thriller for Mystery/Thriller. Leave blank to use the name."
+          >
+            <Input maxLength={30} showCount placeholder="e.g., Thriller" />
           </Form.Item>
           <SlugInput pathPrefix="/category/" source={genreName} sourceLabel="name" />
           <Form.Item name="description" label="Description">

@@ -18,6 +18,7 @@ from database import get_db
 from models.book import Book, book_genres
 from models.content_promotion import FeaturedBook, NewRelease
 from models.genre import Genre
+from utils import genre_names
 from models.user import User
 from models.user_activity import UserBookProgress
 from routes.mobile import get_user_preferences, is_user_adult
@@ -112,7 +113,13 @@ async def get_home(
             query = query.where(Book.language_id.in_(language_ids))
         books = (await db.execute(query)).unique().scalars().all()
         genre_sections.append({
-            "genre": {"id": str(genre.id), "name": genre.name, "thumbnail": genre.thumbnail},
+            "genre": {
+                "id": str(genre.id),
+                "name": genre.name,
+                # Compact title for the row: the short name when set, else the full name.
+                "short_name": genre_names.display_name(genre),
+                "thumbnail": genre.thumbnail,
+            },
             "books": [home_feed.book_card(b, payments) for b in books],
         })
 
