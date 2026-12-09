@@ -166,6 +166,8 @@ Switch an app feature on for **all users** or for **specific users** from admin 
 | Flag | What it controls |
 |------|------------------|
 | `payments` | In-app purchases (paywall + Google Play Billing), see below |
+| `reviews` | Listener ratings and reviews (`/v1/books/{id}/reviews`). On for everyone at launch; off = listeners get 403, admin moderation still works |
+| `support` | Listener support tickets (`/v1/support`). On for everyone at launch; off = listeners get 403, admin Support inbox still works |
 
 ---
 
