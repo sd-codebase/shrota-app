@@ -1,9 +1,9 @@
 import React from 'react';
 import { RefreshControlProps, ScrollView, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { color } from '../theme';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { color, space } from '../theme';
 import { AppHeader, AppHeaderProps } from './AppHeader';
-import { useBottomOverlayInset } from './OverlayInset';
 
 export interface ScreenProps {
   /** Props for the black top bar. Omit for a full-bleed screen (player, splash). */
@@ -16,11 +16,11 @@ export interface ScreenProps {
 }
 
 /**
- * Every screen starts here: dark background, status bar, optional header, and bottom padding
- * so nothing hides behind the floating tab bar or mini player.
+ * Every screen starts here: dark background, status bar, optional header and safe bottom padding.
  */
 export function Screen({ header, scroll = true, refreshControl, contentStyle, children }: ScreenProps) {
-  const bottom = useBottomOverlayInset();
+  // The tab navigator already reserves room for the floating tab bar and mini player.
+  const bottom = useSafeAreaInsets().bottom + space.lg;
   return (
     <View style={styles.root}>
       <StatusBar style="light" backgroundColor={header ? color.header : color.background} />

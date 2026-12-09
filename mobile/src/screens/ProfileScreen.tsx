@@ -19,7 +19,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, CompositeNavigationProp, useFocusEffect, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { MiniPlayer } from '../components/MiniPlayer';
 import { PreferencesModal } from '../components/PreferencesModal';
 import { usePlayer } from '../context/PlayerContext';
 import { useTheme } from '../context/ThemeContext';
@@ -309,11 +308,6 @@ export function ProfileScreen() {
     return parts.length > 0 ? parts.join(', ') : null;
   };
 
-  const handleMiniPlayerPress = () => {
-    if (currentBook) {
-      navigation.navigate('Player', { book: currentBook });
-    }
-  };
 
   const handleLogout = () => {
     Alert.alert(
@@ -865,7 +859,6 @@ export function ProfileScreen() {
         </TouchableOpacity>
       </ScrollView>
 
-      <MiniPlayer onPress={handleMiniPlayerPress} />
 
       <PreferencesModal
         visible={showPreferencesModal}

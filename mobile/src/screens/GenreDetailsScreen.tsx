@@ -14,7 +14,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { MiniPlayer } from '../components/MiniPlayer';
 import { BookListItem } from '../components/cards/BookListItem';
 import { useTheme } from '../context/ThemeContext';
 import { useCurrentBook } from '../stores/playerStore';
@@ -78,11 +77,6 @@ export function GenreDetailsScreen() {
     });
   };
 
-  const handleMiniPlayerPress = () => {
-    if (currentBook) {
-      navigation.navigate('Player', { book: currentBook });
-    }
-  };
 
   if (loading) {
     return (
@@ -184,7 +178,6 @@ export function GenreDetailsScreen() {
         )}
       </ScrollView>
 
-      <MiniPlayer onPress={handleMiniPlayerPress} />
     </SafeAreaView>
   );
 }

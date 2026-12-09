@@ -1,39 +1,23 @@
-import React, { createContext, useContext } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { size, space } from '../theme';
 
-/** What floats above the bottom of the screen. Navigation sets this; Screen reads it. */
-export interface OverlayState {
-  tabBar: boolean;
-  miniPlayer: boolean;
-}
+/**
+ * Where the floating chrome sits. The tab navigator owns this space: it pads every tab screen by
+ * `useFloatingChromeHeight`, so screens themselves never think about the tab bar or mini player.
+ */
 
-const OverlayContext = createContext<OverlayState>({ tabBar: false, miniPlayer: false });
-
-export function OverlayInsetProvider({ value, children }: { value: OverlayState; children: React.ReactNode }) {
-  return <OverlayContext.Provider value={value}>{children}</OverlayContext.Provider>;
-}
-
-/** Distance from the bottom edge to the top of the floating tab bar. */
+/** Distance from the bottom edge to the bottom of the floating tab bar. */
 export function useTabBarBottom(): number {
   return useSafeAreaInsets().bottom + size.tabBarInset;
 }
 
-/** Distance from the bottom edge to the top of the mini player (it sits just above the tab bar). */
+/** Distance from the bottom edge to the bottom of the mini player (it sits just above the tab bar). */
 export function useMiniPlayerBottom(): number {
   return useTabBarBottom() + size.tabBar + space.sm;
 }
 
-/**
- * Bottom padding scrolling content needs so its last item is not hidden behind the
- * floating tab bar and mini player.
- */
-export function useBottomOverlayInset(): number {
-  const { tabBar, miniPlayer } = useContext(OverlayContext);
-  const tabBarBottom = useTabBarBottom();
-  const insetBottom = useSafeAreaInsets().bottom;
-  let inset = insetBottom + space.lg;
-  if (tabBar) inset = tabBarBottom + size.tabBar + space.lg;
-  if (miniPlayer) inset += size.miniPlayer + space.sm;
-  return inset;
+/** Height the floating tab bar (and mini player, when something is playing) takes from the bottom of a screen. */
+export function useFloatingChromeHeight(miniPlayerVisible: boolean): number {
+  const base = useTabBarBottom() + size.tabBar + space.sm;
+  return miniPlayerVisible ? base + size.miniPlayer + space.sm : base;
 }

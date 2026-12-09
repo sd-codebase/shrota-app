@@ -15,7 +15,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useNavigation, CompositeNavigationProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { MiniPlayer } from '../components/MiniPlayer';
 import { usePlayer } from '../context/PlayerContext';
 import { useDownload } from '../context/DownloadContext';
 import { useTheme } from '../context/ThemeContext';
@@ -163,11 +162,6 @@ export function DownloadsScreen() {
     );
   };
 
-  const handleMiniPlayerPress = () => {
-    if (currentBook) {
-      navigation.navigate('Player', { book: currentBook });
-    }
-  };
 
   const renderDownloadedItem = ({ item }: { item: DownloadedBook }) => {
     const isThisBookPlaying = currentBook?.id === item.id && isPlaying;
@@ -502,7 +496,6 @@ export function DownloadsScreen() {
         {renderTabContent()}
       </View>
 
-      <MiniPlayer onPress={handleMiniPlayerPress} />
     </SafeAreaView>
   );
 }

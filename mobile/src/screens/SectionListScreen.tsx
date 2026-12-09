@@ -15,7 +15,6 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CompositeNavigationProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../context/ThemeContext';
-import { MiniPlayer } from '../components/MiniPlayer';
 import { DefaultBookCover } from '../components/DefaultBookCover';
 import {
   fetchNewReleases,
@@ -158,11 +157,6 @@ export function SectionListScreen() {
     navigation.navigate('BookDetails', { book });
   };
 
-  const handleMiniPlayerPress = () => {
-    if (currentBook) {
-      navigation.navigate('Player', { book: currentBook });
-    }
-  };
 
   const renderItem = ({ item }: { item: AudioBook }) => {
     const hasThumbnail = item.thumbnail && item.thumbnail.length > 0;
@@ -295,7 +289,6 @@ export function SectionListScreen() {
         showsVerticalScrollIndicator={false}
       />
 
-      <MiniPlayer onPress={handleMiniPlayerPress} />
     </SafeAreaView>
   );
 }
