@@ -4,6 +4,7 @@ import "./globals.css";
 import { Navbar } from "@/components/layout/Navbar";
 import { ConditionalFooter } from "@/components/layout/ConditionalFooter";
 import { CookieConsent } from "@/components/ui/CookieConsent";
+import { HideOnInApp } from "@/components/layout/HideOnInApp";
 
 const poppins = Poppins({
   variable: "--font-poppins",
@@ -57,10 +58,10 @@ export default function RootLayout({
       <body
         className={`${poppins.variable} ${inter.variable} antialiased bg-bg-primary text-text-primary min-h-screen flex flex-col`}
       >
-        <Navbar />
+        <HideOnInApp><Navbar /></HideOnInApp>
         <main className="flex-grow">{children}</main>
-        <ConditionalFooter />
-        <CookieConsent />
+        <HideOnInApp><ConditionalFooter /></HideOnInApp>
+        <HideOnInApp><CookieConsent /></HideOnInApp>
       </body>
     </html>
   );

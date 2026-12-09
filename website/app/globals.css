@@ -106,3 +106,14 @@ h1, h2, h3, h4, h5, h6 {
   background: var(--color-blue-deep);
   color: var(--color-white);
 }
+
+/* Pages shown inside the mobile app: nothing is tappable, so nobody can leave the page. */
+.in-app-page a,
+.in-app-page button {
+  pointer-events: none;
+  cursor: default;
+  text-decoration: none;
+}
+.in-app-page {
+  -webkit-tap-highlight-color: transparent;
+}
