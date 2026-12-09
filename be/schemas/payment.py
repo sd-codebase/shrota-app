@@ -55,6 +55,31 @@ class PrimeBookSyncResponse(BaseModel):
     play_synced_at: Optional[datetime] = None
 
 
+class PlayCheck(BaseModel):
+    key: str
+    label: str
+    status: str  # ok | warn | fail | skipped
+    detail: str
+    hint: Optional[str] = None
+
+
+class PlayStatusResponse(BaseModel):
+    ready: bool
+    summary: str
+    package_name: str
+    service_account_email: Optional[str] = None
+    google_cloud_project: Optional[str] = None
+    sync_enabled: bool
+    price_regions: list[str]
+    listing_language: str
+    rtdn_audience: Optional[str] = None
+    rtdn_service_account: Optional[str] = None
+    last_rtdn_at: Optional[datetime] = None
+    sync_counts: dict
+    catalogue: Optional[dict] = None
+    checks: list[PlayCheck]
+
+
 # --- App ---
 
 class BookAccessResponse(BaseModel):

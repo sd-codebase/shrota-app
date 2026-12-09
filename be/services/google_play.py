@@ -322,3 +322,69 @@ def describe_error(exc: Exception) -> str:
 def decode_pubsub_data(data_b64: str) -> dict:
     import base64
     return json.loads(base64.b64decode(data_b64))
+
+
+# --- Connection check (read-only) ---
+
+def service_account_info() -> dict:
+    """Public details of the configured service account (never the private key)."""
+    try:
+        with open(GOOGLE_PLAY_SERVICE_ACCOUNT_PATH, encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        raise GooglePlayNotConfigured(
+            f"Google Play service account file not found at {GOOGLE_PLAY_SERVICE_ACCOUNT_PATH}"
+        )
+    except ValueError:
+        raise GooglePlayNotConfigured("Google Play service account file is not valid JSON")
+    if data.get("type") != "service_account" or not data.get("client_email"):
+        raise GooglePlayNotConfigured("The file is not a Google service account key")
+    return {"email": data["client_email"], "project_id": data.get("project_id")}
+
+
+async def verify_access_token() -> None:
+    """Raises if Google will not issue a token for the service account."""
+    try:
+        await _access_token()
+    except GooglePlayError:
+        raise
+    except Exception as exc:  # google-auth errors (bad key, revoked account, clock skew...)
+        raise GooglePlayError(401, f"Google rejected the service account: {exc}") from exc
+
+
+async def _list_ids(path: str, key: str, id_field: str) -> list[str]:
+    ids: list[str] = []
+    page_token: Optional[str] = None
+    for _ in range(20):  # 20 pages x 100 is far more than we sell
+        params: dict = {"pageSize": 100}
+        if page_token:
+            params["pageToken"] = page_token
+        data = await _request("GET", path, params=params)
+        ids += [item[id_field] for item in data.get(key, []) if item.get(id_field)]
+        page_token = data.get("nextPageToken")
+        if not page_token:
+            break
+    return ids
+
+
+async def list_subscription_ids() -> list[str]:
+    return await _list_ids("/subscriptions", "subscriptions", "productId")
+
+
+async def list_book_product_ids() -> list[str]:
+    # camelCase for GET, see upsert_book_product.
+    return await _list_ids("/oneTimeProducts", "oneTimeProducts", "productId")
+
+
+async def probe_orders_permission() -> None:
+    """
+    Look up a purchase token that cannot exist. Google answers 400/404 when
+    the service account may read orders, and 401/403 when it may not. Returns
+    quietly in the first case and raises GooglePlayError in the second.
+    """
+    try:
+        await _request("GET", "/purchases/productsv2/tokens/shrota-connection-check")
+    except GooglePlayError as exc:
+        if exc.status in (400, 404):
+            return
+        raise
