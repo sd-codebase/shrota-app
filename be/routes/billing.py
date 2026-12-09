@@ -15,14 +15,16 @@ from sqlalchemy.orm import joinedload
 from database import get_db
 from models.admin import Admin
 from models.book import Book
-from models.payment import StorePurchase, SubscriptionPlan
+from models.payment import ProcessedNotification, StorePurchase, SubscriptionPlan
 from schemas.payment import (
+    PlayStatusResponse,
     PrimeBookSyncResponse,
     StorePurchaseListResponse,
     SubscriptionPlanCreate,
     SubscriptionPlanResponse,
     SubscriptionPlanUpdate,
 )
+from services import play_status
 from services.payment_service import sync_book_to_play, sync_plan_to_play
 from utils.auth import require_full_admin
 
@@ -244,4 +246,49 @@ async def list_purchases(
         page=page,
         per_page=per_page,
         total_pages=(total + per_page - 1) // per_page,
+    )
+
+
+# --- Google Play connection check ---
+
+@router.get("/play-status", response_model=PlayStatusResponse)
+async def google_play_status(
+    db: AsyncSession = Depends(get_db),
+    admin: Admin = Depends(require_full_admin),
+):
+    """
+    Read-only health check of the Google Play connection (service account,
+    app access, order permission, catalogue, notifications). Creates and
+    changes nothing in Play. Safe to run any time.
+    """
+    plans = (await db.execute(
+        select(SubscriptionPlan).where(SubscriptionPlan.is_deleted == False)
+    )).scalars().all()
+    books = (await db.execute(
+        select(Book).where(Book.is_deleted == False, Book.access_type == "prime_only")
+    )).scalars().all()
+    last_rtdn_at = (await db.execute(select(func.max(ProcessedNotification.received_at)))).scalar()
+
+    sync_counts: dict = {"plans": {}, "books": {}}
+    for plan in plans:
+        sync_counts["plans"][plan.play_sync_status] = sync_counts["plans"].get(plan.play_sync_status, 0) + 1
+    for book in books:
+        key = book.play_sync_status or "never_synced"
+        sync_counts["books"][key] = sync_counts["books"].get(key, 0) + 1
+
+    return await play_status.run_checks(
+        plans=[
+            {"name": p.name, "play_product_id": p.play_product_id, "sell": p.is_active}
+            for p in plans
+        ],
+        books=[
+            {
+                "name": b.title,
+                "play_product_id": b.play_product_id,
+                "sell": bool(b.prime_price) and b.is_published,
+            }
+            for b in books
+        ],
+        sync_counts=sync_counts,
+        last_rtdn_at=last_rtdn_at,
     )
