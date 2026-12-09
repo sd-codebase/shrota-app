@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { getUnreadCount } from '../services/inboxApi';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CompositeNavigationProp } from '@react-navigation/native';
 import { PreferencesModal } from '../components/PreferencesModal';
@@ -41,6 +42,14 @@ export function BooksScreen() {
   const [showPreferences, setShowPreferences] = useState(false);
   const [editingPreferences, setEditingPreferences] = useState(false);
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
+  const [unread, setUnread] = useState(0);
+
+  // Bell badge: refresh whenever Home comes back into view (after reading the inbox, or a push arrives).
+  useFocusEffect(
+    useCallback(() => {
+      getUnreadCount().then((r) => setUnread(r.unread_count)).catch(() => {});
+    }, []),
+  );
 
   // "Because you listened to ..." still comes from the per-book recommendations endpoint.
   const loadBecause = useCallback(async (data: HomeData) => {
@@ -196,7 +205,12 @@ export function BooksScreen() {
       header={{
         logo: true,
         title: 'Shrota',
-        right: <IconButton icon="options-outline" label="Edit preferences" onPress={() => { setEditingPreferences(true); setShowPreferences(true); }} />,
+        right: (
+          <>
+            <IconButton icon="notifications-outline" label="Notifications" badge={unread} onPress={() => (navigation as any).navigate('Notifications')} />
+            <IconButton icon="options-outline" label="Edit preferences" onPress={() => { setEditingPreferences(true); setShowPreferences(true); }} />
+          </>
+        ),
       }}
       refreshControl={
         <RefreshControl
