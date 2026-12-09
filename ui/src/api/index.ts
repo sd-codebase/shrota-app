@@ -72,6 +72,9 @@ import type {
   FeatureFlagDetail,
   MenuItem,
   MenuItemInput,
+  ReviewAdmin,
+  ReviewAdminList,
+  ReviewFilters,
 } from '../types';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
@@ -899,3 +902,16 @@ export const updateMenuItem = (id: string, data: MenuItemInput) =>
 
 export const deleteMenuItem = (id: string) =>
   request<void>(`/menu-items/${id}`, { method: 'DELETE' });
+
+// Review moderation
+export const getBookReviews = (filters: ReviewFilters = {}) =>
+  request<ReviewAdminList>(`/book-reviews${toQuery({ ...filters })}`);
+
+export const setBookReviewHidden = (id: string, isHidden: boolean) =>
+  request<ReviewAdmin>(`/book-reviews/${id}/hidden`, {
+    method: 'PUT',
+    body: JSON.stringify({ is_hidden: isHidden }),
+  });
+
+export const deleteBookReview = (id: string) =>
+  request<void>(`/book-reviews/${id}`, { method: 'DELETE' });

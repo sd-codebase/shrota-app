@@ -803,3 +803,35 @@ export interface MenuItemInput {
 export interface MenuItem extends MenuItemInput {
   id: string;
 }
+
+// Review moderation
+export interface ReviewAdmin {
+  id: string;
+  book_id: string;
+  book_title?: string | null;
+  user_id: string;
+  user_name?: string | null;
+  user_email?: string | null;
+  rating: number;
+  text?: string | null;
+  is_hidden: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ReviewAdminList {
+  reviews: ReviewAdmin[];
+  total: number;
+  page: number;
+  per_page: number;
+  total_pages: number;
+}
+
+export interface ReviewFilters {
+  page?: number;
+  per_page?: number;
+  hidden?: boolean;
+  has_text?: boolean;
+  rating?: number;
+  search?: string;
+}
