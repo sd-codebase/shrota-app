@@ -40,6 +40,7 @@ from routes import (
     support_admin_router,
     app_menu_router,
     menu_admin_router,
+    review_moderation_router,
     feature_flags_router,
     app_feature_flags_router,
 )
@@ -96,6 +97,7 @@ app.include_router(support_user_router)
 app.include_router(support_admin_router)
 app.include_router(app_menu_router)
 app.include_router(menu_admin_router)
+app.include_router(review_moderation_router)
 app.include_router(feature_flags_router)
 app.include_router(app_feature_flags_router)
 
