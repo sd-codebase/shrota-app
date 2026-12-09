@@ -22,6 +22,7 @@ from models.book import Book
 from models.payment import BookPurchase, StorePurchase, SubscriptionPlan
 from models.user import User
 from services import google_play
+from utils.play_ids import parse_product_id
 
 # Subscription states that still grant access until expires_at. A canceled
 # subscription keeps access to the end of the period the user paid for;
@@ -105,17 +106,8 @@ def open_access(book: Book) -> dict:
 # --- Recording verified purchases ---
 
 def _parse_product_id(product_id: str) -> tuple[str, Optional[uuid.UUID]]:
-    """book_<hex> -> ("book", id); plan_<hex> -> ("subscription", id)."""
-    prefix, _, hex_id = (product_id or "").partition("_")
-    try:
-        parsed = uuid.UUID(hex=hex_id)
-    except ValueError:
-        return "unknown", None
-    if prefix == "book":
-        return "book", parsed
-    if prefix == "plan":
-        return "subscription", parsed
-    return "unknown", None
+    """See utils.play_ids.parse_product_id."""
+    return parse_product_id(product_id)
 
 
 def kind_of(product_id: str) -> str:

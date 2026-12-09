@@ -5,6 +5,7 @@ from sqlalchemy import String, Integer, Boolean, ForeignKey, Table, Column, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
 from models.base import Base, TimestampMixin, SoftDeleteMixin
+from utils.play_ids import book_product_id
 
 
 # Junction tables for many-to-many relationships
@@ -63,7 +64,7 @@ class Book(Base, TimestampMixin, SoftDeleteMixin):
     @property
     def play_product_id(self) -> str:
         # Stable for the book's lifetime (titles and slugs can change).
-        return f"book_{self.id.hex}"
+        return book_product_id(self.id)
 
     # Foreign keys
     publisher_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("publications.id"), nullable=True)
