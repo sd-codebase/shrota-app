@@ -35,6 +35,7 @@ from routes import (
     billing_router,
     home_router,
     inbox_router,
+    reviews_router,
     feature_flags_router,
     app_feature_flags_router,
 )
@@ -86,6 +87,7 @@ app.include_router(payments_router)
 app.include_router(billing_router)
 app.include_router(home_router)
 app.include_router(inbox_router)
+app.include_router(reviews_router)
 app.include_router(feature_flags_router)
 app.include_router(app_feature_flags_router)
 
