@@ -11,6 +11,7 @@ from sqlalchemy.orm import selectinload, joinedload
 
 from database import get_db
 from models.user import User
+from models.slug_redirect import SlugRedirect
 from models.book import Book, Chapter, book_authors, book_artists, book_genres
 from models.author import Author
 from models.artist import Artist
@@ -410,7 +411,7 @@ async def get_book(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Get a single book by ID with full details.
+    Get a single book by ID (or website slug) with full details.
     Adult content is restricted to users 18+.
     """
     is_adult = is_user_adult(current_user)
@@ -418,7 +419,18 @@ async def get_book(
     try:
         book_uuid = UUID(book_id)
     except ValueError:
-        raise HTTPException(status_code=400, detail="Invalid book ID")
+        # Website links (shrota.in/book/<slug>) carry the slug, current or a previous one.
+        book_uuid = (await db.execute(select(Book.id).where(Book.slug == book_id))).scalar_one_or_none()
+        if book_uuid is None:
+            book_uuid = (
+                await db.execute(
+                    select(SlugRedirect.target_id).where(
+                        SlugRedirect.kind == "book", SlugRedirect.old_slug == book_id
+                    )
+                )
+            ).scalar_one_or_none()
+        if book_uuid is None:
+            raise HTTPException(status_code=404, detail="Book not found")
 
     result = await db.execute(
         select(Book)

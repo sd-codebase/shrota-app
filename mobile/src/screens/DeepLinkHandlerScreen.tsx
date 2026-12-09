@@ -21,7 +21,7 @@ export function DeepLinkHandlerScreen({ navigation, route }: DeepLinkHandlerScre
         const book = await fetchBookById(bookId);
 
         // Track book viewed via deeplink
-        Analytics.trackBookViewed(bookId, 'deeplink');
+        Analytics.trackBookViewed(book.id, 'deeplink');
 
         // Navigate to MainTabs with BookDetails screen
         navigation.dispatch(
