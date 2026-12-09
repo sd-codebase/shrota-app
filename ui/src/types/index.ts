@@ -785,3 +785,21 @@ export interface FeatureFlagUser {
 export interface FeatureFlagDetail extends FeatureFlag {
   users: FeatureFlagUser[];
 }
+
+// App menu (the Profile menu the mobile app reads)
+export type MenuItemType = 'page' | 'screen' | 'external';
+
+export interface MenuItemInput {
+  group: string;
+  title_en: string;
+  title_mr?: string | null;
+  icon: string;
+  type: MenuItemType;
+  target: string;
+  sort_order: number;
+  is_visible: boolean;
+}
+
+export interface MenuItem extends MenuItemInput {
+  id: string;
+}

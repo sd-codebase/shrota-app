@@ -22,6 +22,7 @@ import {
   AccountBookOutlined,
   CreditCardOutlined,
   FlagOutlined,
+  MenuOutlined,
 } from '@ant-design/icons';
 import Languages from './pages/Languages';
 import Genres from './pages/Genres';
@@ -41,6 +42,7 @@ import BookInsights from './pages/BookInsights';
 import Royalty from './pages/Royalty';
 import Billing from './pages/Billing';
 import FeatureFlags from './pages/FeatureFlags';
+import AppMenu from './pages/AppMenu';
 import Login from './pages/Login';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminOnlyRoute from './components/AdminOnlyRoute';
@@ -111,6 +113,11 @@ function App() {
             key: '/feature-flags',
             icon: <FlagOutlined />,
             label: <Link to="/feature-flags">Feature Flags</Link>,
+          },
+          {
+            key: '/app-menu',
+            icon: <MenuOutlined />,
+            label: <Link to="/app-menu">App Menu</Link>,
           },
           {
             key: '/content',
@@ -224,6 +231,7 @@ function App() {
                 <Route path="/royalty" element={<AdminOnlyRoute><Royalty /></AdminOnlyRoute>} />
                 <Route path="/billing" element={<AdminOnlyRoute><Billing /></AdminOnlyRoute>} />
                 <Route path="/feature-flags" element={<AdminOnlyRoute><FeatureFlags /></AdminOnlyRoute>} />
+                <Route path="/app-menu" element={<AdminOnlyRoute><AppMenu /></AdminOnlyRoute>} />
                 <Route path="/content" element={<AdminOnlyRoute><ContentPromotion /></AdminOnlyRoute>} />
                 <Route path="/users" element={<AdminOnlyRoute><Users /></AdminOnlyRoute>} />
                 <Route path="/notifications" element={<AdminOnlyRoute><Notifications /></AdminOnlyRoute>} />
