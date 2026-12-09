@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useNavigation, useRoute, RouteProp, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChapterRow } from '../components/ChapterRow';
@@ -17,26 +17,18 @@ import { useBilling } from '../context/BillingContext';
 import { useFeatureFlags } from '../context/FeatureFlagsContext';
 import { Alert } from 'react-native';
 import { color, pagePadding, radius, size, space } from '../theme';
-import { Button, Chip, Cover, Icon, IconButton, IconName, Screen, SectionHeader, Skeleton, Tag, Text } from '../ui';
+import { Button, ChipSummary, Cover, Icon, IconButton, IconName, Screen, SectionHeader, Skeleton, Tag, Text } from '../ui';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList & HomeStackParamList>;
 type BookDetailsRouteProp = RouteProp<HomeStackParamList, 'BookDetails'>;
 
-/** A labelled row of tappable chips: writers, narrators, publisher, genres. */
-function MetaRow({ icon, label, items, scroll }: { icon: IconName; label: string; items: { name: string; onPress?: () => void }[]; scroll?: boolean }) {
+/** A labelled row: icon plus the first writer / narrator / genre, with "+N" for the rest. */
+function MetaRow({ icon, label, items }: { icon: IconName; label: string; items: { name: string; onPress?: () => void }[] }) {
   if (items.length === 0) return null;
-  const chips = items.map((item, i) => <Chip key={`${item.name}-${i}`} label={item.name} onPress={item.onPress ?? (() => {})} />);
   return (
-    <View style={styles.metaRow} accessibilityLabel={label}>
+    <View style={styles.metaRow}>
       <Icon name={icon} size="md" color="accent" />
-      {scroll ? (
-        // Long lists (genres) scroll sideways instead of stacking into many rows.
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsScroll} style={styles.chips}>
-          {chips}
-        </ScrollView>
-      ) : (
-        <View style={styles.chips}>{chips}</View>
-      )}
+      <ChipSummary title={label} items={items.map((i) => ({ label: i.name, onPress: i.onPress }))} />
     </View>
   );
 }
@@ -393,7 +385,7 @@ export function BookDetailsScreen() {
         <MetaRow icon="create-outline" label="Writers" items={authors} />
         <MetaRow icon="mic-outline" label="Narrators" items={narrators} />
         <MetaRow icon="business-outline" label="Publication" items={publisher} />
-        <MetaRow icon="library-outline" label="Genres" items={genreChips} scroll />
+        <MetaRow icon="library-outline" label="Genres" items={genreChips} />
 
         <View style={styles.stats}>
           {enrichedBook.languageName ? (
@@ -442,8 +434,6 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: pagePadding, gap: space.md },
   accessRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   metaRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
-  chips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  chipsScroll: { gap: space.sm, paddingRight: space.md },
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg, paddingVertical: space.xs },
   stat: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   play: { marginTop: space.sm },

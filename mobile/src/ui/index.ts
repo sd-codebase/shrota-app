@@ -14,6 +14,8 @@ export type { ButtonProps } from './Button';
 export { IconButton } from './IconButton';
 export { Chip, ChipRow } from './Chip';
 export type { ChipOption } from './Chip';
+export { ChipSummary } from './ChipSummary';
+export type { ChipSummaryItem } from './ChipSummary';
 export { Tag } from './Tag';
 export type { TagKind } from './Tag';
 export { BookTags, bookTagKind } from './BookTags';

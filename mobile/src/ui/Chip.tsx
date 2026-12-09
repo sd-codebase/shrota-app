@@ -13,18 +13,19 @@ export interface ChipProps {
   size?: 'md' | 'lg';
   /** Stretch to the parent's width and wrap long labels onto two lines (lists of long names). */
   fullWidth?: boolean;
+  accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;
 }
 
 /** Filter / category pill. Selected = orange fill. */
-export function Chip({ label, selected = false, onPress, icon, size: chipSize = 'md', fullWidth = false, style }: ChipProps) {
+export function Chip({ label, selected = false, onPress, icon, size: chipSize = 'md', fullWidth = false, accessibilityLabel, style }: ChipProps) {
   const height = chipSize === 'md' ? size.chip : size.chipLarge;
   return (
     <Touchable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       style={[
         styles.base,
         { minHeight: height, borderRadius: radius.pill },
