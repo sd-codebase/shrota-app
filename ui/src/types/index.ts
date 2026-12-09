@@ -845,6 +845,7 @@ export interface SupportMessage {
   id: string;
   sender: 'user' | 'admin';
   body: string;
+  image?: string | null;
   created_at: string;
 }
 
