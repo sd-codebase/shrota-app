@@ -1,252 +1,113 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  StyleSheet,
-  StatusBar,
-  RefreshControl,
-  FlatList,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useCallback, useEffect, useState } from 'react';
+import { RefreshControl, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CompositeNavigationProp } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
-import { Carousel } from '../components/Carousel';
 import { PreferencesModal } from '../components/PreferencesModal';
-import { ExploreCard } from '../components/ExploreCard';
-import { StandardBookCard } from '../components/cards';
-import { LogoLoader } from '../components/LogoLoader';
-import { useTheme } from '../context/ThemeContext';
-import {
-  fetchNewReleases,
-  fetchFeaturedBooks,
-  fetchBooksByGenre,
-  fetchGenres,
-  fetchBecauseYouListenedTo,
-} from '../services/api';
-import { getContinueListening, getCompletedBooks } from '../services/userActivityApi';
+import { useFeatureFlags } from '../context/FeatureFlagsContext';
+import { fetchBecauseYouListenedTo } from '../services/api';
+import { getCompletedBooks } from '../services/userActivityApi';
+import { fetchHome, HomeBook, HomeData } from '../services/homeApi';
 import { getUserPreferences, UserPreferences } from '../services/preferencesService';
-import { AudioBook, BookProgress, RootStackParamList, HomeStackParamList, Genre, SectionType } from '../types';
-import { useCurrentBook } from '../stores/playerStore';
-import { getThumbnailUrl } from '../config';
+import { AudioBook, RootStackParamList, HomeStackParamList, SectionType } from '../types';
+import { color, pagePadding, space } from '../theme';
+import { BookCard, BookCardData, Button, EmptyState, IconButton, RailSection, Screen, Skeleton, fromAudioBook } from '../ui';
 
 type NavigationProp = CompositeNavigationProp<
   NativeStackNavigationProp<HomeStackParamList>,
   NativeStackNavigationProp<RootStackParamList>
 >;
 
-interface GenreSection {
-  genre: Genre;
-  books: AudioBook[];
+interface BecauseYouListenedSection {
+  sourceId: string;
+  sourceTitle: string;
+  books: HomeBook[];
 }
 
-interface BecauseYouListenedSection {
-  completedBook: BookProgress;
-  recommendations: AudioBook[];
+function toHomeBook(book: AudioBook): HomeBook {
+  return { card: fromAudioBook(book), book };
 }
 
 export function BooksScreen() {
   const navigation = useNavigation<NavigationProp>();
-  const currentBook = useCurrentBook();
-  const { colors, isDark } = useTheme();
+  const { isEnabled } = useFeatureFlags();
+  const paymentsEnabled = isEnabled('payments');
 
+  const [home, setHome] = useState<HomeData | null>(null);
+  const [because, setBecause] = useState<BecauseYouListenedSection[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showPreferencesModal, setShowPreferencesModal] = useState(false);
-  const [isEditingPreferences, setIsEditingPreferences] = useState(false);
+  const [showPreferences, setShowPreferences] = useState(false);
+  const [editingPreferences, setEditingPreferences] = useState(false);
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
-  const [preferencesChecked, setPreferencesChecked] = useState(false);
 
-  // Section data
-  const [newReleases, setNewReleases] = useState<AudioBook[]>([]);
-  const [featured, setFeatured] = useState<AudioBook[]>([]);
-  const [continueListening, setContinueListening] = useState<AudioBook[]>([]);
-  const [progressData, setProgressData] = useState<BookProgress[]>([]);
-  const [genreSections, setGenreSections] = useState<GenreSection[]>([]);
-  const [becauseYouListenedSections, setBecauseYouListenedSections] = useState<BecauseYouListenedSection[]>([]);
-
-  const loadSectionData = useCallback(async (prefs: UserPreferences | null) => {
-    if (!prefs || prefs.languageIds.length === 0) {
-      return;
-    }
-
+  // "Because you listened to ..." still comes from the per-book recommendations endpoint.
+  const loadBecause = useCallback(async (data: HomeData) => {
     try {
-      setError(null);
-
-      // Fetch genres for section headers
-      const allGenres = await fetchGenres().catch(() => []);
-
-      // Fetch new releases and featured (backend uses user preferences)
-      const [newReleasesData, featuredData] = await Promise.all([
-        fetchNewReleases().catch(() => []),
-        fetchFeaturedBooks().catch(() => []),
-      ]);
-
-      setNewReleases(newReleasesData);
-      setFeatured(featuredData);
-
-      // Fetch continue listening and completed books (requires auth)
-      let completedBooks: BookProgress[] = [];
-      let inProgressBooks: BookProgress[] = [];
-      try {
-        const progress = await getContinueListening();
-        setProgressData(progress);
-        inProgressBooks = progress.filter((p) => !p.is_completed);
-        // Transform progress to AudioBook format for books not yet completed
-        const continueBooks = inProgressBooks
-          .slice(0, 10)
-          .map((p) => ({
-            id: p.book_id,
-            title: p.book_title || 'Unknown Book',
-            author: p.book_author_names?.join(', ') || 'Unknown Author',
-            thumbnail: p.book_thumbnail ? getThumbnailUrl(p.book_thumbnail) : '',
-            chapters: [],
-            duration: p.book_duration || 0,
-            description: '',
-          }));
-        setContinueListening(continueBooks);
-
-        // Get completed books for "Because You Listened" section
-        completedBooks = await getCompletedBooks();
-      } catch {
-        setContinueListening([]);
-        setProgressData([]);
-      }
-
-      // Fetch "Because You Listened" sections (max 3 books)
-      // Use completed books first, fallback to in-progress books if none completed
-      const sourceBooks = completedBooks.length > 0 ? completedBooks : inProgressBooks;
-
-      if (sourceBooks.length > 0) {
-        const completedIds = completedBooks.map((b) => b.book_id);
-        const inProgressIds = inProgressBooks.map((p) => p.book_id);
-        const excludeIds = [...new Set([...completedIds, ...inProgressIds])];
-
-        const sections: BecauseYouListenedSection[] = [];
-
-        for (const sourceBook of sourceBooks.slice(0, 3)) {
-          try {
-            const recommendations = await fetchBecauseYouListenedTo(
-              sourceBook.book_id,
-              excludeIds,
-              10,
-              0
-            );
-
-            if (recommendations.length > 0) {
-              sections.push({
-                completedBook: sourceBook,
-                recommendations,
-              });
-            }
-          } catch {
-            // Skip failed sections
-          }
-        }
-
-        setBecauseYouListenedSections(sections);
-      } else {
-        setBecauseYouListenedSections([]);
-      }
-
-      // Fetch genre-based sections (max 3 genres from user preferences)
-      const genreIds = prefs.genreIds.slice(0, 3);
-      const genreSectionsData: GenreSection[] = [];
-
-      for (const genreId of genreIds) {
+      const completed = await getCompletedBooks();
+      const sources = completed.length > 0 ? completed : [];
+      if (sources.length === 0) return setBecause([]);
+      const exclude = [
+        ...new Set([...completed.map((b) => b.book_id), ...data.continueListening.map((c) => c.card.id)]),
+      ];
+      const sections: BecauseYouListenedSection[] = [];
+      for (const source of sources.slice(0, 3)) {
         try {
-          const genre = allGenres.find((g) => g.id === genreId);
-          if (genre) {
-            const books = await fetchBooksByGenre(genreId, 10, 0);
-            if (books.length > 0) {
-              genreSectionsData.push({ genre, books });
-            }
+          const recs = await fetchBecauseYouListenedTo(source.book_id, exclude, 10, 0);
+          if (recs.length > 0) {
+            sections.push({ sourceId: source.book_id, sourceTitle: source.book_title || 'Recommendations', books: recs.map(toHomeBook) });
           }
         } catch {
-          // Skip failed genre sections
+          // A failed recommendation row is skipped, not an error for the whole page.
         }
       }
-
-      setGenreSections(genreSectionsData);
-    } catch (err) {
-      console.error('Failed to load sections:', err);
-      setError('Failed to load content. Pull to refresh.');
+      setBecause(sections);
+    } catch {
+      setBecause([]);
     }
   }, []);
 
-  const loadData = useCallback(async () => {
+  const load = useCallback(async () => {
     try {
       setError(null);
-      // Load preferences first
       const prefs = await getUserPreferences();
       setPreferences(prefs);
-      await loadSectionData(prefs);
+      const hasPrefs = !!prefs && prefs.genreIds.length > 0 && prefs.languageIds.length > 0;
+      if (!hasPrefs) {
+        setEditingPreferences(false);
+        setShowPreferences(true);
+        return;
+      }
+      const data = await fetchHome();
+      setHome(data);
+      loadBecause(data);
     } catch (err) {
-      console.error('Failed to load data:', err);
-      setError('Failed to load audiobooks. Pull to refresh.');
+      console.error('Failed to load home:', err);
+      setError('Could not load audiobooks. Check your connection and try again.');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [loadSectionData]);
+  }, [loadBecause]);
 
-  // Check preferences FIRST, then load data only if preferences exist
   useEffect(() => {
-    const initializeScreen = async () => {
-      const prefs = await getUserPreferences();
-      const hasPrefs = prefs !== null &&
-                       prefs.genreIds.length > 0 &&
-                       prefs.languageIds.length > 0;
-      setPreferencesChecked(true);
+    load();
+  }, [load]);
 
-      if (!hasPrefs) {
-        setIsEditingPreferences(false);
-        setShowPreferencesModal(true);
-        setLoading(false); // Stop loading so modal is visible
-      } else {
-        // Reuse the preferences we already fetched
-        setPreferences(prefs);
-        try {
-          setError(null);
-          await loadSectionData(prefs);
-        } catch {
-          setError('Failed to load audiobooks. Pull to refresh.');
-        } finally {
-          setLoading(false);
-        }
-      }
-    };
-    initializeScreen();
-  }, []);
-
-  const handlePreferencesComplete = async () => {
-    setShowPreferencesModal(false);
-    setIsEditingPreferences(false);
+  const handlePreferencesComplete = () => {
+    setShowPreferences(false);
+    setEditingPreferences(false);
     setLoading(true);
-    await loadData();
+    load();
   };
 
-  const handleOpenPreferences = () => {
-    setIsEditingPreferences(true);
-    setShowPreferencesModal(true);
+  const openBook = (card: BookCardData, list: HomeBook[]) => {
+    const found = list.find((b) => b.card.id === card.id);
+    if (found) navigation.navigate('BookDetails', { book: found.book });
   };
 
-  const handleRefresh = () => {
-    setRefreshing(true);
-    loadData();
-  };
-
-  const handleBookPress = (book: AudioBook) => {
-    navigation.navigate('BookDetails', { book });
-  };
-
-
-  const handleSeeAll = (sectionType: SectionType, title: string, genreId?: string, sourceBookId?: string) => {
+  const seeAll = (sectionType: SectionType, title: string, genreId?: string, sourceBookId?: string) =>
     navigation.navigate('SectionList', {
       sectionType,
       title,
@@ -254,320 +115,116 @@ export function BooksScreen() {
       genreId,
       sourceBookId,
     });
-  };
 
-  const renderEmpty = () => (
-    <View style={styles.emptyContainer}>
-      <Ionicons name="library-outline" size={64} color={colors.textSecondary} />
-      <Text style={[styles.emptyTitle, { color: colors.text }]}>
-        No Content Available
-      </Text>
-      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
-        No audiobooks match your preferences yet.{'\n'}Try updating your preferences.
-      </Text>
-      <TouchableOpacity
-        style={[styles.updateButton, { backgroundColor: colors.brand.orange }]}
-        onPress={handleOpenPreferences}
-        activeOpacity={0.8}
-      >
-        <Text style={styles.updateButtonText}>Update Preferences</Text>
-      </TouchableOpacity>
-    </View>
+  const row = (title: string, list: HomeBook[], onSeeAll?: () => void) => (
+    <RailSection
+      title={title}
+      actionLabel={onSeeAll ? 'See all' : undefined}
+      onSeeAll={onSeeAll}
+      data={list}
+      keyExtractor={(b) => b.card.id}
+      renderItem={({ item }) => (
+        <BookCard book={item.card} paymentsEnabled={paymentsEnabled} onPress={(c) => openBook(c, list)} />
+      )}
+    />
   );
 
-  if (loading) {
-    return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-        <StatusBar
-          barStyle={isDark ? 'light-content' : 'dark-content'}
-          backgroundColor={colors.background}
-        />
-        <LogoLoader size={100} />
-      </SafeAreaView>
-    );
-  }
-
   const hasContent =
-    newReleases.length > 0 ||
-    featured.length > 0 ||
-    continueListening.length > 0 ||
-    becauseYouListenedSections.length > 0 ||
-    genreSections.length > 0;
+    !!home &&
+    (home.continueListening.length > 0 ||
+      home.featured.length > 0 ||
+      home.newReleases.length > 0 ||
+      home.genreSections.length > 0 ||
+      because.length > 0);
 
-  return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
-      <StatusBar
-        barStyle={isDark ? 'light-content' : 'dark-content'}
-        backgroundColor={colors.background}
-      />
-
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <Image
-            source={require('../../assets/shrota-logo.png')}
-            style={styles.headerLogo}
-            contentFit="contain"
-          />
-          <Text style={[styles.headerTitle, { color: colors.text }]}>Shrota</Text>
-        </View>
-      </View>
-
-      {error ? (
-        <View style={styles.errorContainer}>
-          <Text style={[styles.errorText, { color: colors.textSecondary }]}>{error}</Text>
-        </View>
-      ) : !hasContent ? (
-        renderEmpty()
-      ) : (
-        <ScrollView
-          contentContainerStyle={[
-            styles.scrollContent,
-            currentBook && styles.scrollContentWithPlayer,
-          ]}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              tintColor={colors.brand.orange}
-              colors={[colors.brand.orange]}
-            />
-          }
-        >
-          {/* Featured Section */}
-          <Carousel
-            title="Featured"
-            data={featured}
-            onBookPress={handleBookPress}
-            onSeeAllPress={() => handleSeeAll('featured', 'Featured')}
-            cardType="standard"
-          />
-
-          {/* Latest Releases Section */}
-          <Carousel
-            title="Latest Releases"
-            data={newReleases}
-            onBookPress={handleBookPress}
-            onSeeAllPress={() => handleSeeAll('new-releases', 'Latest Releases')}
-            cardType="standard"
-          />
-
-          {/* Continue Listening Section - Only show if user has progress */}
-          {continueListening.length > 0 && (
-            <Carousel
-              title="Continue Listening"
-              data={continueListening}
-              onBookPress={handleBookPress}
-              onSeeAllPress={() => handleSeeAll('continue-listening', 'Continue Listening')}
-              cardType="compact"
-              progressData={progressData}
-            />
-          )}
-
-          {/* Explore Card */}
-          <ExploreCard onPress={() => navigation.navigate('Explore')} />
-
-          {/* Genre Sections (Favorite Categories) */}
-          {genreSections.map((section) => (
-            <Carousel
-              key={section.genre.id}
-              title={section.genre.name}
-              data={section.books}
-              onBookPress={handleBookPress}
-              onSeeAllPress={() => handleSeeAll('genre', section.genre.name, section.genre.id)}
-              cardType="standard"
-            />
-          ))}
-
-          {/* Because You Listened Section - After favorite categories */}
-          {becauseYouListenedSections.length > 0 && (
-            <View style={styles.becauseYouListenedContainer}>
-              <Text style={[styles.mainSectionTitle, { color: colors.text }]}>
-                Because You Listened
-              </Text>
-
-              {becauseYouListenedSections.map((section) => (
-                <View key={section.completedBook.book_id} style={styles.subsection}>
-                  <View style={styles.subsectionHeader}>
-                    <Text
-                      style={[styles.subsectionTitle, { color: colors.text }]}
-                      numberOfLines={1}
-                    >
-                      "{section.completedBook.book_title}"
-                    </Text>
-                    <TouchableOpacity
-                      style={styles.seeAllButton}
-                      onPress={() =>
-                        handleSeeAll(
-                          'because-you-listened',
-                          section.completedBook.book_title || 'Recommendations',
-                          undefined,
-                          section.completedBook.book_id
-                        )
-                      }
-                      activeOpacity={0.7}
-                    >
-                      <Text style={[styles.seeAllText, { color: colors.brand.orange }]}>
-                        See All
-                      </Text>
-                    </TouchableOpacity>
-                  </View>
-                  <FlatList
-                    horizontal
-                    data={section.recommendations.slice(0, 10)}
-                    keyExtractor={(item) => item.id}
-                    renderItem={({ item }) => (
-                      <StandardBookCard book={item} onPress={handleBookPress} />
-                    )}
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.carouselContent}
-                  />
+  let body: React.ReactNode;
+  if (loading) {
+    body = (
+      <View style={styles.skeletons}>
+        {[0, 1].map((r) => (
+          <View key={r} style={styles.skeletonRow}>
+            <Skeleton width={140} height={20} />
+            <View style={styles.skeletonCards}>
+              {[0, 1, 2].map((c) => (
+                <View key={c} style={styles.skeletonCard}>
+                  <Skeleton width={128} height={128} />
+                  <Skeleton width={110} height={14} />
                 </View>
               ))}
             </View>
-          )}
-        </ScrollView>
-      )}
+          </View>
+        ))}
+      </View>
+    );
+  } else if (error) {
+    body = (
+      <EmptyState icon="cloud-offline-outline" title="Something went wrong" message={error} actionLabel="Try again" onAction={() => { setLoading(true); load(); }} />
+    );
+  } else if (!hasContent) {
+    body = (
+      <EmptyState
+        icon="library-outline"
+        title="No audiobooks yet"
+        message="Nothing matches your preferences right now. Try changing your genres."
+        actionLabel="Update preferences"
+        onAction={() => { setEditingPreferences(true); setShowPreferences(true); }}
+      />
+    );
+  } else if (home) {
+    body = (
+      <View style={styles.rows}>
+        {row('Continue Listening', home.continueListening, () => seeAll('continue-listening', 'Continue Listening'))}
+        {row('Featured', home.featured, () => seeAll('featured', 'Featured'))}
+        {row('Latest Releases', home.newReleases, () => seeAll('new-releases', 'Latest Releases'))}
+        {home.genreSections.map((g) => (
+          <React.Fragment key={g.id}>{row(g.title, g.books, () => seeAll('genre', g.title, g.id))}</React.Fragment>
+        ))}
+        {because.map((b) => (
+          <React.Fragment key={b.sourceId}>
+            {row(`Because you listened to ${b.sourceTitle}`, b.books, () => seeAll('because-you-listened', b.sourceTitle, undefined, b.sourceId))}
+          </React.Fragment>
+        ))}
+        <View style={styles.explore}>
+          <Button label="Explore all audiobooks" variant="outline" icon="compass-outline" onPress={() => navigation.navigate('Explore')} />
+        </View>
+      </View>
+    );
+  }
 
-
+  return (
+    <Screen
+      header={{
+        logo: true,
+        title: 'Shrota',
+        right: <IconButton icon="options-outline" label="Edit preferences" onPress={() => { setEditingPreferences(true); setShowPreferences(true); }} />,
+      }}
+      refreshControl={
+        <RefreshControl
+          refreshing={refreshing}
+          onRefresh={() => { setRefreshing(true); load(); }}
+          tintColor={color.accent}
+          colors={[color.accent]}
+        />
+      }
+    >
+      {body}
       <PreferencesModal
-        visible={showPreferencesModal}
+        visible={showPreferences}
         onComplete={handlePreferencesComplete}
-        onClose={() => {
-          setShowPreferencesModal(false);
-          setIsEditingPreferences(false);
-        }}
+        onClose={() => { setShowPreferences(false); setEditingPreferences(false); }}
         initialGenreIds={preferences?.genreIds || []}
         initialLanguageIds={preferences?.languageIds || []}
-        isEditing={isEditingPreferences}
+        isEditing={editingPreferences}
       />
-    </SafeAreaView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    marginTop: 16,
-    fontSize: 16,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 8,
-    paddingBottom: 16,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  headerLogo: {
-    width: 32,
-    height: 32,
-    backgroundColor: '#fff',
-    borderRadius: 16,
-  },
-  headerTitle: {
-    fontSize: 28,
-    fontWeight: '800',
-  },
-  themeButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  scrollContent: {
-    paddingBottom: 20,
-  },
-  scrollContentWithPlayer: {
-    paddingBottom: 140,
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 40,
-  },
-  emptyTitle: {
-    fontSize: 20,
-    fontWeight: '600',
-    marginTop: 16,
-  },
-  emptyText: {
-    fontSize: 14,
-    textAlign: 'center',
-    marginTop: 8,
-    lineHeight: 22,
-  },
-  updateButton: {
-    marginTop: 24,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 24,
-  },
-  updateButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  errorContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 40,
-  },
-  errorText: {
-    fontSize: 16,
-    textAlign: 'center',
-  },
-  // Because You Listened section styles
-  becauseYouListenedContainer: {
-    marginBottom: 28,
-  },
-  mainSectionTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    paddingHorizontal: 16,
-    marginBottom: 16,
-  },
-  subsection: {
-    marginBottom: 20,
-  },
-  subsectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    marginBottom: 12,
-  },
-  subsectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    fontStyle: 'italic',
-    flex: 1,
-    marginRight: 12,
-  },
-  seeAllButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  seeAllText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  carouselContent: {
-    paddingHorizontal: 16,
-  },
+  rows: { gap: space.xl, paddingTop: space.lg },
+  explore: { paddingHorizontal: pagePadding },
+  skeletons: { paddingTop: space.lg, gap: space.xl },
+  skeletonRow: { gap: space.md, paddingHorizontal: pagePadding },
+  skeletonCards: { flexDirection: 'row', gap: space.md },
+  skeletonCard: { gap: space.sm },
 });
