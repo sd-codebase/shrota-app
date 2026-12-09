@@ -15,7 +15,7 @@ export interface SectionHeaderProps {
 export function SectionHeader({ title, actionLabel, onAction }: SectionHeaderProps) {
   return (
     <View style={styles.row}>
-      <Text variant="heading" style={styles.title} numberOfLines={1} accessibilityRole="header">
+      <Text variant="heading" style={styles.title} numberOfLines={2} accessibilityRole="header">
         {title}
       </Text>
       {actionLabel && onAction ? (
