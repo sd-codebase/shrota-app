@@ -32,6 +32,8 @@ class SupportMessage(Base):
     sender: Mapped[str] = mapped_column(String(10), nullable=False)
     admin_id: Mapped[Optional[uuid.UUID]] = mapped_column(UUID(as_uuid=True), ForeignKey("admins.id", ondelete="SET NULL"), nullable=True)
     body: Mapped[str] = mapped_column(Text, nullable=False)
+    # Optional screenshot (private file name, see services/support.py); None when there is none.
+    image: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
 
     __table_args__ = (Index("ix_support_messages_ticket", "ticket_id", "created_at"),)

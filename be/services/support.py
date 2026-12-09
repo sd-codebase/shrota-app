@@ -1,4 +1,5 @@
 """Rules for support tickets. Pure helpers: no database."""
+import re
 from typing import Optional
 
 CATEGORIES = ("general", "payment", "playback", "account", "other")
@@ -60,3 +61,45 @@ def reply_notification(subject: str, body: str) -> dict:
     """The personal inbox entry a listener gets for a support reply (no push)."""
     snippet = body if len(body) <= 140 else body[:137].rstrip() + "..."
     return {"title": f"Support: {subject}"[:200], "body": snippet}
+
+
+# --- Optional screenshot on a message ---
+
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_IMAGES_PER_USER = 20
+# <user id hex>_<random hex>.<ext>: unguessable, and says who owns it.
+# \Z, not $: $ would also accept a trailing newline.
+IMAGE_NAME = re.compile(r"^([0-9a-f]{32})_[0-9a-f]{32}\.(jpg|png|webp)\Z")
+IMAGE_TYPES = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}
+
+
+def sniff_image(data: bytes) -> Optional[str]:
+    """File type from the content itself (not the name or the claimed type): jpg, png, webp or None."""
+    if data[:3] == b"\xff\xd8\xff":
+        return "jpg"
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return "png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
+def new_image_name(user_hex: str, token_hex: str, ext: str) -> str:
+    return f"{user_hex}_{token_hex}.{ext}"
+
+
+def is_image_name(name: str) -> bool:
+    return bool(IMAGE_NAME.match(name or ""))
+
+
+def image_owner(name: str) -> Optional[str]:
+    m = IMAGE_NAME.match(name or "")
+    return m.group(1) if m else None
+
+
+def owns_image(name: str, user_hex: str) -> bool:
+    return image_owner(name) == user_hex
+
+
+def image_media_type(name: str) -> str:
+    return IMAGE_TYPES[name.rsplit(".", 1)[1]]

@@ -51,3 +51,36 @@ class Lifecycle(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Images(unittest.TestCase):
+    USER = "a" * 32
+    OTHER = "b" * 32
+    TOKEN = "c" * 32
+
+    def test_sniff_by_content_not_name(self):
+        self.assertEqual(s.sniff_image(b"\xff\xd8\xff\xe0rest"), "jpg")
+        self.assertEqual(s.sniff_image(b"\x89PNG\r\n\x1a\nrest"), "png")
+        self.assertEqual(s.sniff_image(b"RIFF\x00\x00\x00\x00WEBPVP8 "), "webp")
+
+    def test_other_content_is_refused(self):
+        for data in (b"", b"GIF89a....", b"<html><script>", b"%PDF-1.4", b"RIFF\x00\x00\x00\x00WAVEfmt ", b"MZ\x90\x00"):
+            self.assertIsNone(s.sniff_image(data), data)
+
+    def test_name_carries_the_owner(self):
+        name = s.new_image_name(self.USER, self.TOKEN, "png")
+        self.assertTrue(s.is_image_name(name))
+        self.assertEqual(s.image_owner(name), self.USER)
+        self.assertTrue(s.owns_image(name, self.USER))
+        self.assertFalse(s.owns_image(name, self.OTHER))
+
+    def test_bad_names_are_rejected(self):
+        for bad in ("", "x.png", "../etc/passwd", f"{self.USER}_{self.TOKEN}.gif", f"{self.USER}_{self.TOKEN}.png/../x",
+                    f"{self.USER}_{self.TOKEN}.PNG", f"{self.USER}-{self.TOKEN}.png", f"{self.USER}_{self.TOKEN}.png\n"):
+            self.assertFalse(s.is_image_name(bad), bad)
+            self.assertIsNone(s.image_owner(bad), bad)
+            self.assertFalse(s.owns_image(bad, self.USER), bad)
+
+    def test_media_types(self):
+        self.assertEqual(s.image_media_type(s.new_image_name(self.USER, self.TOKEN, "jpg")), "image/jpeg")
+        self.assertEqual(s.image_media_type(s.new_image_name(self.USER, self.TOKEN, "webp")), "image/webp")
