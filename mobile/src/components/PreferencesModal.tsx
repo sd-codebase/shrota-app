@@ -1,19 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  Modal,
-  TouchableOpacity,
-  StyleSheet,
-  ActivityIndicator,
-  ScrollView,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../context/ThemeContext';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
 import { Genre, Language } from '../types';
 import { fetchGenres, fetchLanguages } from '../services/api';
 import { saveUserPreferences } from '../services/preferencesService';
 import { PREFERENCES_CONFIG } from '../constants/preferences';
+import { color, pagePadding, radius, space } from '../theme';
+import { Button, ButtonRow, Chip, Screen, Skeleton, Text } from '../ui';
 
 interface PreferencesModalProps {
   visible: boolean;
@@ -34,7 +26,6 @@ export function PreferencesModal({
   isEditing = false,
   initialStep = 'genres',
 }: PreferencesModalProps) {
-  const { colors } = useTheme();
   const [genres, setGenres] = useState<Genre[]>([]);
   const [languages, setLanguages] = useState<Language[]>([]);
   const [selectedGenres, setSelectedGenres] = useState<string[]>(initialGenreIds);
@@ -113,303 +104,98 @@ export function PreferencesModal({
     ? selectedGenres.length >= PREFERENCES_CONFIG.MIN_GENRES
     : selectedLanguages.length >= PREFERENCES_CONFIG.MIN_LANGUAGES;
 
-  if (loading) {
-    return (
-      <Modal visible={visible} animationType="slide" transparent>
-        <View style={[styles.overlay, { backgroundColor: 'rgba(0,0,0,0.5)' }]}>
-          <View style={[styles.container, styles.loadingContainer, { backgroundColor: colors.background }]}>
-            <ActivityIndicator size="large" color={colors.brand.orange} />
-          </View>
-        </View>
-      </Modal>
-    );
-  }
+  const title =
+    step === 'genres'
+      ? isEditing ? 'Edit Your Genres' : 'Select Your Favorite Genres'
+      : isEditing ? 'Edit Your Language' : 'Select Your Language';
+  const selectedCount = step === 'genres' ? selectedGenres.length : selectedLanguages.length;
 
   return (
-    <Modal visible={visible} animationType="slide" transparent>
-      <View style={[styles.overlay, { backgroundColor: 'rgba(0,0,0,0.5)' }]}>
-        <View style={[styles.container, { backgroundColor: colors.background }]}>
-          {/* Header */}
-          <View style={styles.header}>
-            <View style={styles.headerRow}>
-              <Text style={[styles.title, { color: colors.text }]}>
-                {step === 'genres'
-                  ? isEditing ? 'Edit Your Genres' : 'Select Your Favorite Genres'
-                  : isEditing ? 'Edit Your Language' : 'Select Your Language'}
-              </Text>
-              {isEditing && onClose && (
-                <TouchableOpacity onPress={onClose} style={styles.closeButton}>
-                  <Ionicons name="close" size={24} color={colors.text} />
-                </TouchableOpacity>
-              )}
+    <Modal visible={visible} animationType="slide" onRequestClose={isEditing ? onClose : undefined}>
+      <Screen
+        scroll={false}
+        header={{ title, onBack: isEditing && onClose ? onClose : undefined, backLabel: 'Close' }}
+      >
+        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          <Text variant="body" color="muted">
+            {step === 'genres'
+              ? `Select at least ${PREFERENCES_CONFIG.MIN_GENRES} genres you enjoy`
+              : 'Select your preferred language'}
+          </Text>
+          <Text variant="bodyStrong" color="accent" style={styles.counter}>
+            {selectedCount} selected
+          </Text>
+
+          {loading ? (
+            <View style={styles.chips}>
+              {[96, 120, 80, 140, 100, 90, 130, 110].map((w, i) => (
+                <Skeleton key={i} width={w} height={38} radiusSize={radius.pill} />
+              ))}
             </View>
-            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+          ) : (
+            <View style={styles.chips}>
               {step === 'genres'
-                ? `Select at least ${PREFERENCES_CONFIG.MIN_GENRES} genres you enjoy`
-                : 'Select your preferred language'}
-            </Text>
-            <Text style={[styles.counter, { color: colors.brand.orange }]}>
-              {step === 'genres'
-                ? `${selectedGenres.length} selected`
-                : `${selectedLanguages.length} selected`}
-            </Text>
-          </View>
-
-          {/* Content */}
-          <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
-            {step === 'genres' ? (
-              <View style={styles.optionsGrid}>
-                {genres.map((genre) => {
-                  const isSelected = selectedGenres.includes(genre.id);
-                  return (
-                    <TouchableOpacity
-                      key={genre.id}
-                      style={[
-                        styles.optionCard,
-                        { backgroundColor: colors.card, borderColor: colors.border },
-                        isSelected && { borderColor: colors.brand.orange, backgroundColor: colors.brand.orange + '20' },
-                      ]}
-                      onPress={() => toggleGenre(genre.id)}
-                      activeOpacity={0.7}
-                    >
-                      {isSelected && (
-                        <View style={[styles.checkIcon, { backgroundColor: colors.brand.orange }]}>
-                          <Ionicons name="checkmark" size={14} color="#fff" />
-                        </View>
-                      )}
-                      <Text
-                        style={[
-                          styles.optionText,
-                          { color: colors.text },
-                          isSelected && { color: colors.brand.orange },
-                        ]}
-                      >
-                        {genre.name}
-                      </Text>
-                      {genre.description && (
-                        <Text
-                          style={[styles.optionDescription, { color: colors.textSecondary }]}
-                          numberOfLines={2}
-                        >
-                          {genre.description}
-                        </Text>
-                      )}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            ) : (
-              <View style={styles.optionsGrid}>
-                {languages.map((language) => {
-                  const isSelected = selectedLanguages.includes(language.id);
-                  return (
-                    <TouchableOpacity
-                      key={language.id}
-                      style={[
-                        styles.optionCard,
-                        { backgroundColor: colors.card, borderColor: colors.border },
-                        isSelected && { borderColor: colors.brand.orange, backgroundColor: colors.brand.orange + '20' },
-                      ]}
-                      onPress={() => toggleLanguage(language.id)}
-                      activeOpacity={0.7}
-                    >
-                      {isSelected && (
-                        <View style={[styles.checkIcon, { backgroundColor: colors.brand.orange }]}>
-                          <Ionicons name="checkmark" size={14} color="#fff" />
-                        </View>
-                      )}
-                      <Text
-                        style={[
-                          styles.optionText,
-                          { color: colors.text },
-                          isSelected && { color: colors.brand.orange },
-                        ]}
-                      >
-                        {language.name}
-                      </Text>
-                      <Text style={[styles.optionDescription, { color: colors.textSecondary }]}>
-                        {language.code.toUpperCase()}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            )}
-          </ScrollView>
-
-          {/* Footer */}
-          <View style={styles.footer}>
-            {step === 'languages' && !isEditing && (
-              <TouchableOpacity
-                style={[styles.backButton, { borderColor: colors.border }]}
-                onPress={handleBack}
-              >
-                <Ionicons name="arrow-back" size={20} color={colors.text} />
-                <Text style={[styles.backButtonText, { color: colors.text }]}>Back</Text>
-              </TouchableOpacity>
-            )}
-            <TouchableOpacity
-              style={[
-                styles.nextButton,
-                { backgroundColor: canProceed ? colors.brand.orange : colors.backgroundSecondary },
-                (step === 'genres' || isEditing) && styles.fullWidthButton,
-              ]}
-              onPress={step === 'genres' ? handleNext : handleSave}
-              disabled={!canProceed || saving}
-            >
-              {saving ? (
-                <ActivityIndicator size="small" color="#fff" />
-              ) : (
-                <>
-                  <Text style={[styles.nextButtonText, { color: canProceed ? '#fff' : colors.textSecondary }]}>
-                    {step === 'genres'
-                      ? (isEditing ? 'Save Changes' : 'Next')
-                      : (isEditing ? 'Save Changes' : 'Get Started')}
-                  </Text>
-                  {step === 'genres' && canProceed && !isEditing && (
-                    <Ionicons name="arrow-forward" size={20} color="#fff" />
-                  )}
-                </>
-              )}
-            </TouchableOpacity>
-          </View>
-
-          {/* Progress indicator - only in onboarding */}
-          {!isEditing && (
-            <View style={styles.progressContainer}>
-              <View style={[styles.progressDot, { backgroundColor: step === 'genres' ? colors.brand.orange : colors.border }]} />
-              <View style={[styles.progressDot, { backgroundColor: step === 'languages' ? colors.brand.orange : colors.border }]} />
+                ? genres.map((genre) => {
+                    const selected = selectedGenres.includes(genre.id);
+                    return (
+                      <Chip
+                        key={genre.id}
+                        size="lg"
+                        label={genre.short_name || genre.name}
+                        icon={selected ? 'checkmark' : undefined}
+                        selected={selected}
+                        onPress={() => toggleGenre(genre.id)}
+                      />
+                    );
+                  })
+                : languages.map((language) => {
+                    const selected = selectedLanguages.includes(language.id);
+                    return (
+                      <Chip
+                        key={language.id}
+                        size="lg"
+                        label={language.name}
+                        icon={selected ? 'checkmark' : undefined}
+                        selected={selected}
+                        onPress={() => toggleLanguage(language.id)}
+                      />
+                    );
+                  })}
             </View>
           )}
+        </ScrollView>
+
+        <View style={styles.footer}>
+          <ButtonRow>
+            {step === 'languages' && !isEditing ? <Button label="Back" variant="outline" icon="arrow-back" onPress={handleBack} /> : null}
+            <Button
+              label={
+                isEditing ? 'Save Changes' : step === 'genres' ? 'Next' : 'Get Started'
+              }
+              onPress={step === 'genres' ? handleNext : handleSave}
+              loading={saving}
+              disabled={!canProceed || loading}
+            />
+          </ButtonRow>
+          {/* Progress dots: onboarding only */}
+          {!isEditing ? (
+            <View style={styles.dots} accessibilityLabel={`Step ${step === 'genres' ? 1 : 2} of 2`}>
+              <View style={[styles.dot, step === 'genres' && styles.dotOn]} />
+              <View style={[styles.dot, step === 'languages' && styles.dotOn]} />
+            </View>
+          ) : null}
         </View>
-      </View>
+      </Screen>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  container: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingTop: 24,
-    paddingBottom: 40,
-    maxHeight: '85%',
-  },
-  header: {
-    paddingHorizontal: 24,
-    marginBottom: 20,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  closeButton: {
-    padding: 4,
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: '700',
-    marginBottom: 8,
-    flex: 1,
-  },
-  subtitle: {
-    fontSize: 14,
-  },
-  counter: {
-    fontSize: 13,
-    fontWeight: '600',
-    marginTop: 8,
-  },
-  loadingContainer: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    minHeight: 200,
-  },
-  content: {
-    paddingHorizontal: 24,
-    maxHeight: 400,
-  },
-  optionsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  optionCard: {
-    width: '47%',
-    padding: 16,
-    borderRadius: 12,
-    borderWidth: 2,
-    position: 'relative',
-  },
-  checkIcon: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  optionText: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 4,
-  },
-  optionDescription: {
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  footer: {
-    flexDirection: 'row',
-    paddingHorizontal: 24,
-    paddingTop: 20,
-    gap: 12,
-  },
-  backButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 20,
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 8,
-  },
-  backButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  nextButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 12,
-    gap: 8,
-  },
-  fullWidthButton: {
-    flex: 1,
-  },
-  nextButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  progressContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 8,
-    marginTop: 20,
-  },
-  progressDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
+  content: { padding: pagePadding, paddingBottom: space.xxl },
+  counter: { marginTop: space.xs, marginBottom: space.lg },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  footer: { paddingHorizontal: pagePadding, paddingTop: space.md, paddingBottom: space.lg, borderTopWidth: 1, borderTopColor: color.border, gap: space.md },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: space.sm },
+  dot: { width: 8, height: 8, borderRadius: radius.pill, backgroundColor: color.border },
+  dotOn: { backgroundColor: color.accent },
 });
