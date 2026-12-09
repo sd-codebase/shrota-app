@@ -131,6 +131,8 @@ export const size = {
   avatar: 36,
   avatarLarge: 88,
   rowCover: 72,
+  /** Large cover at the top of a book page. */
+  coverHero: 220,
   railCover: 128,
   toggleWidth: 46,
   toggleHeight: 26,
