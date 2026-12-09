@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { color, radius, size } from '../theme';
@@ -20,8 +20,10 @@ export function initialOf(name?: string): string {
 /** Round photo, or the person's initial on orange when there is no photo. */
 export function Avatar({ name, imageUrl, diameter = size.avatar }: AvatarProps) {
   const box = { width: diameter, height: diameter, borderRadius: radius.pill };
-  if (imageUrl) {
-    return <Image source={{ uri: imageUrl }} style={[box, styles.photo]} contentFit="cover" accessibilityLabel={name} />;
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [imageUrl]);
+  if (imageUrl && !failed) {
+    return <Image source={{ uri: imageUrl }} style={[box, styles.photo]} contentFit="cover" accessibilityLabel={name} onError={() => setFailed(true)} />;
   }
   return (
     <View style={[box, styles.initial]} accessibilityLabel={name}>
