@@ -12,7 +12,7 @@ from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
-from database import get_db
+from database import async_session, get_db
 from models.admin import Admin
 from models.book import Book
 from models.payment import ProcessedNotification, StorePurchase, SubscriptionPlan
@@ -24,7 +24,7 @@ from schemas.payment import (
     SubscriptionPlanResponse,
     SubscriptionPlanUpdate,
 )
-from services import play_status
+from services import bulk_sync, play_status
 from services.payment_service import sync_book_to_play, sync_plan_to_play
 from utils.auth import require_full_admin
 
@@ -292,3 +292,54 @@ async def google_play_status(
         sync_counts=sync_counts,
         last_rtdn_at=last_rtdn_at,
     )
+
+
+# --- One-time bulk sync to Play ---
+
+@router.get("/sync-all")
+async def sync_all_status(admin: Admin = Depends(require_full_admin)):
+    """Progress of the current or last 'Sync all to Play' run."""
+    return dict(bulk_sync.state)
+
+
+@router.post("/sync-all", status_code=status.HTTP_202_ACCEPTED)
+async def sync_all_to_play(
+    background_tasks: BackgroundTasks,
+    only_pending: bool = Query(True, description="Skip items already synced"),
+    db: AsyncSession = Depends(get_db),
+    admin: Admin = Depends(require_full_admin),
+):
+    """
+    Push every active plan and every published Prime book (with a price) to
+    Play in the background, one at a time. Run it once after the connection
+    check is green. Poll GET /billing/sync-all for progress; each item's own
+    result shows in Billing as synced / error.
+    """
+    from config import GOOGLE_PLAY_SYNC_ENABLED
+    if not GOOGLE_PLAY_SYNC_ENABLED:
+        raise HTTPException(status_code=409, detail="Syncing to Play is off (GOOGLE_PLAY_SYNC_ENABLED=false)")
+    if bulk_sync.is_running():
+        raise HTTPException(status_code=409, detail="A sync is already running")
+
+    plan_query = select(SubscriptionPlan).where(
+        SubscriptionPlan.is_deleted == False, SubscriptionPlan.is_active == True
+    )
+    book_query = select(Book).where(
+        Book.is_deleted == False, Book.access_type == "prime_only",
+        Book.is_published == True, Book.prime_price.is_not(None), Book.prime_price > 0,
+    )
+    if only_pending:
+        plan_query = plan_query.where(SubscriptionPlan.play_sync_status != "synced")
+        book_query = book_query.where(
+            (Book.play_sync_status.is_(None)) | (Book.play_sync_status != "synced")
+        )
+    plan_ids = [p.id for p in (await db.execute(plan_query.order_by(SubscriptionPlan.sort_order))).scalars().all()]
+    book_ids = [b.id for b in (await db.execute(book_query.order_by(Book.title))).scalars().all()]
+
+    async def failed(kind: str, item_id) -> Optional[str]:
+        async with async_session() as session:
+            row = await session.get(SubscriptionPlan if kind == "plan" else Book, item_id)
+            return row.play_sync_error if row and row.play_sync_status in ("error", "disabled") else None
+
+    background_tasks.add_task(bulk_sync.run, plan_ids, book_ids, sync_plan_to_play, sync_book_to_play, failed)
+    return {"queued_plans": len(plan_ids), "queued_books": len(book_ids)}
