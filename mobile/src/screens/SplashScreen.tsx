@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, ActivityIndicator, StyleSheet, StatusBar } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Image } from 'expo-image';
-import { useTheme } from '../context/ThemeContext';
+import { color, palette, radius, space } from '../theme';
+import { Text } from '../ui';
 import { useAuth } from '../context/AuthContext';
 import { RootStackParamList } from '../types';
 
@@ -16,7 +17,6 @@ const SPLASH_DURATION_MS = 1000;
 
 export function SplashScreen() {
   const navigation = useNavigation<NavigationProp>();
-  const { colors, isDark } = useTheme();
   const { isAuthenticated, isLoading, checkAuth } = useAuth();
 
   const navigatedRef = useRef(false);
@@ -47,70 +47,27 @@ export function SplashScreen() {
   }, [navigateOnward]);
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-      <StatusBar
-        barStyle={isDark ? 'light-content' : 'dark-content'}
-        backgroundColor={colors.background}
-      />
+    <View style={styles.container}>
+      <StatusBar style="light" backgroundColor={color.backgroundDeep} />
 
-      <View style={styles.content}>
-        <View style={styles.logoContainer}>
-          <View style={styles.logoWrapper}>
-            <Image
-              source={require('../../assets/shrota-logo.png')}
-              style={styles.logo}
-              contentFit="contain"
-            />
-          </View>
-          <Text style={[styles.title, { color: colors.text }]}>Shrota</Text>
-          <Text style={[styles.tagline, { color: colors.textSecondary }]}>
-            Listen to stories that inspire
-          </Text>
-        </View>
-
-        <ActivityIndicator size="large" color={colors.brand.orange} style={styles.loader} />
+      <View style={styles.logoWrapper} accessible accessibilityLabel="Shrota">
+        <Image source={require('../../assets/logo-mark.png')} style={styles.logo} contentFit="contain" />
       </View>
-    </SafeAreaView>
+      <Text variant="display" style={styles.title}>
+        Shrota
+      </Text>
+      <Text variant="bodyLarge" color="muted" align="center">
+        Listen to stories that inspire
+      </Text>
+      <ActivityIndicator size="large" color={color.accent} style={styles.loader} />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-  },
-  logoContainer: {
-    alignItems: 'center',
-  },
-  logoWrapper: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: '#FFFFFF',
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-  },
-  logo: {
-    width: 80,
-    height: 80,
-  },
-  title: {
-    fontSize: 48,
-    fontWeight: '800',
-    marginTop: 16,
-  },
-  tagline: {
-    fontSize: 16,
-    marginTop: 8,
-    textAlign: 'center',
-  },
-  loader: {
-    marginTop: 48,
-  },
+  container: { flex: 1, backgroundColor: color.backgroundDeep, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.xxl },
+  logoWrapper: { width: 112, height: 112, borderRadius: radius.pill, backgroundColor: palette.white, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  logo: { width: 92, height: 92 },
+  title: { marginTop: space.lg, marginBottom: space.xs },
+  loader: { marginTop: space.huge },
 });
