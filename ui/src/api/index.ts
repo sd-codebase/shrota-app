@@ -75,6 +75,8 @@ import type {
   ReviewAdmin,
   ReviewAdminList,
   ReviewFilters,
+  SupportTicket,
+  SupportTicketDetail,
 } from '../types';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
@@ -915,3 +917,18 @@ export const setBookReviewHidden = (id: string, isHidden: boolean) =>
 
 export const deleteBookReview = (id: string) =>
   request<void>(`/book-reviews/${id}`, { method: 'DELETE' });
+
+// Support tickets
+export const getSupportTickets = (status?: string) =>
+  request<SupportTicket[]>(`/support/tickets${toQuery({ status, limit: 100 })}`);
+
+export const getSupportTicket = (id: string) => request<SupportTicketDetail>(`/support/tickets/${id}`);
+
+export const replySupportTicket = (id: string, text: string) =>
+  request<SupportTicketDetail>(`/support/tickets/${id}/reply`, {
+    method: 'POST',
+    body: JSON.stringify({ message: text }),
+  });
+
+export const closeSupportTicket = (id: string) =>
+  request<SupportTicket>(`/support/tickets/${id}/close`, { method: 'POST' });

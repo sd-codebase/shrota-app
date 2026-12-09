@@ -24,6 +24,7 @@ import {
   FlagOutlined,
   MenuOutlined,
   CommentOutlined,
+  MessageOutlined,
 } from '@ant-design/icons';
 import Languages from './pages/Languages';
 import Genres from './pages/Genres';
@@ -45,6 +46,7 @@ import Billing from './pages/Billing';
 import FeatureFlags from './pages/FeatureFlags';
 import AppMenu from './pages/AppMenu';
 import Reviews from './pages/Reviews';
+import Support from './pages/Support';
 import Login from './pages/Login';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminOnlyRoute from './components/AdminOnlyRoute';
@@ -115,6 +117,11 @@ function App() {
             key: '/feature-flags',
             icon: <FlagOutlined />,
             label: <Link to="/feature-flags">Feature Flags</Link>,
+          },
+          {
+            key: '/support',
+            icon: <MessageOutlined />,
+            label: <Link to="/support">Support</Link>,
           },
           {
             key: '/reviews',
@@ -238,6 +245,7 @@ function App() {
                 <Route path="/royalty" element={<AdminOnlyRoute><Royalty /></AdminOnlyRoute>} />
                 <Route path="/billing" element={<AdminOnlyRoute><Billing /></AdminOnlyRoute>} />
                 <Route path="/feature-flags" element={<AdminOnlyRoute><FeatureFlags /></AdminOnlyRoute>} />
+                <Route path="/support" element={<AdminOnlyRoute><Support /></AdminOnlyRoute>} />
                 <Route path="/reviews" element={<AdminOnlyRoute><Reviews /></AdminOnlyRoute>} />
                 <Route path="/app-menu" element={<AdminOnlyRoute><AppMenu /></AdminOnlyRoute>} />
                 <Route path="/content" element={<AdminOnlyRoute><ContentPromotion /></AdminOnlyRoute>} />
