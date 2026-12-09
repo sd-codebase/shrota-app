@@ -28,6 +28,7 @@ def genre_to_response(genre: Genre) -> dict:
         "id": str(genre.id),
         "name": genre.name,
         "slug": genre.slug,
+        "short_name": genre.short_name,
         "description": genre.description,
         "thumbnail": genre.thumbnail,
         "is_adult": genre.is_adult,
@@ -86,6 +87,7 @@ async def get_public_genres(db: AsyncSession = Depends(get_db)):
             "id": str(genre.id),
             "name": genre.name,
             "slug": genre.slug,
+            "short_name": genre.short_name,
             "description": genre.description,
             "thumbnail": genre.thumbnail,
             "book_count": count,
@@ -126,6 +128,7 @@ async def create_genre(
     new_genre = Genre(
         name=genre.name,
         slug=await choose_slug(db, Genre, "genre", genre.slug, genre.name, fallback="category"),
+        short_name=genre.short_name,
         description=genre.description,
         thumbnail=genre.thumbnail,
         is_adult=genre.is_adult,
@@ -148,6 +151,7 @@ async def bulk_create_genres(
         new_genre = Genre(
             name=g.name,
             slug=await choose_slug(db, Genre, "genre", g.slug, g.name, fallback="category"),
+            short_name=g.short_name,
             description=g.description,
             thumbnail=g.thumbnail,
             is_adult=g.is_adult,

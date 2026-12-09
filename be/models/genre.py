@@ -13,6 +13,8 @@ class Genre(Base, TimestampMixin, SoftDeleteMixin):
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     # Website category page: /category/<slug>
     slug: Mapped[str] = mapped_column(String(120), nullable=False, unique=True, index=True)
+    # Compact label for the app's home rows; blank = use `name`.
+    short_name: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
     description: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     thumbnail: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     is_adult: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
