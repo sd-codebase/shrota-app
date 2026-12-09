@@ -17,6 +17,7 @@ import { useBilling } from '../context/BillingContext';
 import { useFeatureFlags } from '../context/FeatureFlagsContext';
 import { Alert } from 'react-native';
 import { color, pagePadding, radius, size, space } from '../theme';
+import { RatingsCard } from '../components/RatingsCard';
 import { Button, ChipSummary, Cover, Icon, IconButton, IconName, Screen, SectionHeader, Skeleton, Tag, Text } from '../ui';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList & HomeStackParamList>;
@@ -411,6 +412,8 @@ export function BookDetailsScreen() {
         </View>
 
         <Button label={playLabel} icon={playIcon} onPress={handlePlayPauseBook} loading={purchasing} style={styles.play} />
+
+        <RatingsCard bookId={book.id} onPress={() => (navigation as any).navigate('Reviews', { bookId: book.id, bookTitle: book.title })} />
 
         {book.description ? (
           <View style={styles.about}>

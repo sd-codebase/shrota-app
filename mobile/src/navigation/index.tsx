@@ -19,6 +19,7 @@ import { AuthorDetailsScreen } from '../screens/AuthorDetailsScreen';
 import { ArtistDetailsScreen } from '../screens/ArtistDetailsScreen';
 import { PublicationDetailsScreen } from '../screens/PublicationDetailsScreen';
 import { GenreDetailsScreen } from '../screens/GenreDetailsScreen';
+import { ReviewsScreen } from '../screens/ReviewsScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { DeepLinkHandlerScreen } from '../screens/DeepLinkHandlerScreen';
 import { SubscriptionScreen } from '../screens/SubscriptionScreen';
@@ -261,6 +262,7 @@ export function AppNavigator() {
           {/* Subscription plans (Google Play Billing), reachable from any tab */}
           <RootStack.Screen name="Subscription" component={SubscriptionScreen} />
           <RootStack.Screen name="Notifications" component={NotificationsScreen} />
+          <RootStack.Screen name="Reviews" component={ReviewsScreen} />
 
           {/* Development only: open with  adb shell am start -a android.intent.action.VIEW -d shrota://dev/gallery */}
           {__DEV__ ? <RootStack.Screen name="DesignGallery" component={DesignGalleryScreen} /> : null}
