@@ -18,11 +18,15 @@ from models.notification import Notification
 from models.support import SupportMessage, SupportTicket
 from models.user import User
 from routes.user_auth import get_current_user
-from services import support
+from routes.feature_guard import require_feature
+from services import feature_flags, support
 from utils.auth import require_full_admin
 from models.base import utc_now
 
-user_router = APIRouter(prefix="/v1/support", tags=["Support"])
+user_router = APIRouter(
+    prefix="/v1/support", tags=["Support"],
+    dependencies=[Depends(require_feature(feature_flags.SUPPORT, "Support tickets"))],
+)
 admin_router = APIRouter(prefix="/support", tags=["Support (admin)"])
 
 
