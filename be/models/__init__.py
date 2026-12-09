@@ -16,6 +16,7 @@ from models.app_open_ad import AppOpenAd
 from models.activity import ActivitySession, ActivityEvent
 from models.listening import BookListenDaily, RoyaltySnapshot, RoyaltySnapshotLine
 from models.review import BookReview
+from models.menu import MenuItem
 from models.support import SupportTicket, SupportMessage
 from models.notification import Notification, NotificationRead
 from models.payment import SubscriptionPlan, StorePurchase, BookPurchase, ProcessedNotification
@@ -61,6 +62,7 @@ __all__ = [
     "Notification",
     "NotificationRead",
     "BookReview",
+    "MenuItem",
     "SupportTicket",
     "SupportMessage",
     "FeatureFlag",
