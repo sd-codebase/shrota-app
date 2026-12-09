@@ -1,0 +1,74 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Dimensions, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { color, motion, radius, size, space } from '../theme';
+import { Text } from './Text';
+
+export interface BottomSheetProps {
+  visible: boolean;
+  onClose: () => void;
+  title?: string;
+  children: React.ReactNode;
+  /** Largest share of the screen height the sheet may take (default 0.85). Content scrolls beyond it. */
+  maxHeightRatio?: number;
+}
+
+/** Slide-up panel for choices and short flows (speed, sleep timer, purchase). Closes on scrim tap or back. */
+export function BottomSheet({ visible, onClose, title, children, maxHeightRatio = 0.85 }: BottomSheetProps) {
+  const insets = useSafeAreaInsets();
+  const [mounted, setMounted] = useState(visible);
+  const progress = useRef(new Animated.Value(0)).current;
+  const height = Dimensions.get('window').height;
+
+  useEffect(() => {
+    if (visible) {
+      setMounted(true);
+      Animated.timing(progress, { toValue: 1, duration: motion.sheet, useNativeDriver: true }).start();
+    } else {
+      Animated.timing(progress, { toValue: 0, duration: motion.base, useNativeDriver: true }).start(({ finished }) => {
+        if (finished) setMounted(false);
+      });
+    }
+  }, [visible, progress]);
+
+  if (!mounted) return null;
+  return (
+    <Modal transparent visible animationType="none" onRequestClose={onClose} statusBarTranslucent>
+      <View style={styles.root}>
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: color.scrim, opacity: progress }]}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close" accessibilityRole="button" />
+        </Animated.View>
+        <Animated.View
+          style={[
+            styles.sheet,
+            { maxHeight: height * maxHeightRatio, paddingBottom: insets.bottom + space.xl },
+            { transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [height, 0] }) }] },
+          ]}
+        >
+          <View style={styles.handle} />
+          {title ? (
+            <Text variant="heading" style={styles.title}>
+              {title}
+            </Text>
+          ) : null}
+          <ScrollView bounces={false} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+            {children}
+          </ScrollView>
+        </Animated.View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, justifyContent: 'flex-end' },
+  sheet: {
+    backgroundColor: color.surface,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    paddingHorizontal: space.lg + 2,
+    paddingTop: space.sm + 2,
+  },
+  handle: { alignSelf: 'center', width: 40, height: size.progress, borderRadius: 2, backgroundColor: '#555555', marginBottom: space.md },
+  title: { paddingBottom: space.sm },
+});
