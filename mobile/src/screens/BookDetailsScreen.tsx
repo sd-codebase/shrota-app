@@ -15,10 +15,9 @@ import { Analytics } from '../services/analytics';
 import { BookAccess, getBookAccess } from '../services/paymentsApi';
 import { useBilling } from '../context/BillingContext';
 import { useFeatureFlags } from '../context/FeatureFlagsContext';
-import { Alert } from 'react-native';
 import { color, pagePadding, radius, size, space } from '../theme';
 import { RatingsCard } from '../components/RatingsCard';
-import { Button, ChipSummary, Cover, Icon, IconButton, IconName, Screen, SectionHeader, Skeleton, Tag, Text } from '../ui';
+import { Button, ChipSummary, Cover, Icon, IconButton, IconName, Dialog, Screen, SectionHeader, Skeleton, Tag, Text } from '../ui';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList & HomeStackParamList>;
 type BookDetailsRouteProp = RouteProp<HomeStackParamList, 'BookDetails'>;
@@ -51,6 +50,7 @@ export function BookDetailsScreen() {
   // Localised Google Play price for a Prime book, e.g. "₹49.00".
   const [playPrice, setPlayPrice] = useState<string | null>(null);
   const [purchasing, setPurchasing] = useState(false);
+  const [notice, setNotice] = useState<{ title: string; message: string } | null>(null);
   const billing = useBilling();
   // Off: the server opens every book and the app shows no purchase UI.
   const paymentsEnabled = useFeatureFlags().isEnabled('payments');
@@ -116,7 +116,7 @@ export function BookDetailsScreen() {
 
   const handleBuy = async (current: BookAccess): Promise<boolean> => {
     if (!current.play_product_id) {
-      Alert.alert('Not available yet', "This audiobook can't be bought right now. Please try again later.");
+      setNotice({ title: 'Not available yet', message: "This audiobook can't be bought right now. Please try again later." });
       return false;
     }
     setPurchasing(true);
@@ -127,12 +127,12 @@ export function BookDetailsScreen() {
         return true;
       }
       if (outcome.status === 'pending') {
-        Alert.alert(
-          'Payment pending',
-          "We'll unlock this audiobook as soon as Google Play confirms your payment.",
-        );
+        setNotice({
+          title: 'Payment pending',
+          message: "We'll unlock this audiobook as soon as Google Play confirms your payment.",
+        });
       } else if (outcome.status === 'failed') {
-        Alert.alert('Purchase failed', outcome.message);
+        setNotice({ title: 'Purchase failed', message: outcome.message });
       }
       return false;
     } finally {
@@ -151,7 +151,7 @@ export function BookDetailsScreen() {
         current = await getBookAccess(book.id);
         setAccess(current);
       } catch {
-        Alert.alert('Connection problem', 'Could not check access to this book. Please try again.');
+        setNotice({ title: 'Connection problem', message: 'Could not check access to this book. Please try again.' });
         return false;
       }
     }
@@ -296,6 +296,7 @@ export function BookDetailsScreen() {
         active={active}
         playing={active && isPlaying}
         comingSoon={!chapter.isPublished}
+        locked={isLocked && chapter.isPublished}
         onPress={() => (isPlayable ? handlePlayChapter(chapter, index) : undefined)}
       />
     );
@@ -427,6 +428,7 @@ export function BookDetailsScreen() {
 
       <SectionHeader title="Chapters" />
       <View style={styles.chapters}>{sortedChapters.map(chapterRow)}</View>
+      <Dialog visible={notice !== null} title={notice?.title ?? ''} message={notice?.message} confirm={{ label: 'OK', onPress: () => setNotice(null) }} />
     </Screen>
   );
 }
@@ -435,7 +437,7 @@ const styles = StyleSheet.create({
   loading: { alignItems: 'center', gap: space.md, paddingTop: space.xl },
   hero: { alignItems: 'center', paddingVertical: space.xl },
   body: { paddingHorizontal: pagePadding, gap: space.md },
-  accessRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  accessRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   stats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: space.xs },
   stat: { flexDirection: 'row', alignItems: 'center', gap: space.xs },

@@ -393,7 +393,16 @@ export function ProfileScreen() {
         visible={showAddress}
         onClose={() => setShowAddress(false)}
         title="Edit address"
-        footer={<Button label="Save address" onPress={handleSaveAddress} loading={savingAddress} />}
+        footer={
+          <View style={styles.footerStack}>
+            {pinCodeError ? (
+              <Text variant="caption" color="danger">
+                {pinCodeError}
+              </Text>
+            ) : null}
+            <Button label="Save address" onPress={handleSaveAddress} loading={savingAddress} />
+          </View>
+        }
       >
         <View style={styles.form}>
           <TextField label="Address" value={addressForm.address} onChangeText={setField('address')} placeholder="Enter your address" multiline maxLength={500} />
@@ -471,6 +480,7 @@ export function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
+  footerStack: { gap: space.sm },
   body: { paddingHorizontal: pagePadding, paddingTop: space.md },
   hero: { alignItems: 'center', gap: space.md, paddingVertical: space.lg },
   heading: { marginBottom: space.sm },
