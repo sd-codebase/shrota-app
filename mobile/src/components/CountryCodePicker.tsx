@@ -1,14 +1,7 @@
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Modal,
-  FlatList,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../context/ThemeContext';
+import { StyleSheet } from 'react-native';
+import { color, radius, size, space } from '../theme';
+import { BottomSheet, Icon, ListGroup, ListRow, Text, Touchable } from '../ui';
 
 export interface CountryCode {
   code: string;
@@ -44,11 +37,9 @@ interface CountryCodePickerProps {
   onChange: (code: string) => void;
 }
 
+/** "+91 v" field that opens the country list in a bottom sheet. Sized to sit beside a TextField. */
 export function CountryCodePicker({ value, onChange }: CountryCodePickerProps) {
-  const { colors } = useTheme();
   const [visible, setVisible] = useState(false);
-
-  const selected = COUNTRY_CODES.find(c => c.dial === value) || COUNTRY_CODES[0];
 
   const handleSelect = (item: CountryCode) => {
     onChange(item.dial);
@@ -57,108 +48,48 @@ export function CountryCodePicker({ value, onChange }: CountryCodePickerProps) {
 
   return (
     <>
-      <TouchableOpacity
-        style={[
-          styles.picker,
-          { backgroundColor: colors.inputBackground, borderColor: colors.border },
-        ]}
+      <Touchable
         onPress={() => setVisible(true)}
+        accessibilityLabel={`Country code plus ${value}. Change`}
+        style={styles.picker}
       >
-        <Text style={[styles.pickerText, { color: colors.text }]}>+{value}</Text>
-        <Ionicons name="chevron-down" size={16} color={colors.textSecondary} />
-      </TouchableOpacity>
+        <Text variant="bodyLarge">+{value}</Text>
+        <Icon name="chevron-down" size="sm" color="muted" />
+      </Touchable>
 
-      <Modal
-        visible={visible}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setVisible(false)}
-      >
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalContent, { backgroundColor: colors.background }]}>
-            <View style={styles.modalHeader}>
-              <Text style={[styles.modalTitle, { color: colors.text }]}>Select Country</Text>
-              <TouchableOpacity onPress={() => setVisible(false)}>
-                <Ionicons name="close" size={24} color={colors.text} />
-              </TouchableOpacity>
-            </View>
-            <FlatList
-              data={COUNTRY_CODES}
-              keyExtractor={(item) => item.code}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  style={[
-                    styles.countryRow,
-                    item.dial === value && { backgroundColor: colors.card },
-                  ]}
-                  onPress={() => handleSelect(item)}
-                >
-                  <Text style={[styles.countryName, { color: colors.text }]}>
-                    {item.name}
-                  </Text>
-                  <Text style={[styles.countryDial, { color: colors.textSecondary }]}>
+      <BottomSheet visible={visible} onClose={() => setVisible(false)} title="Select Country">
+        <ListGroup>
+          {COUNTRY_CODES.map((item) => (
+            <ListRow
+              key={item.code}
+              title={item.name}
+              onPress={() => handleSelect(item)}
+              right={
+                <>
+                  <Text variant="body" color="muted">
                     +{item.dial}
                   </Text>
-                </TouchableOpacity>
-              )}
+                  {item.dial === value ? <Icon name="checkmark" size="sm" color="accent" /> : null}
+                </>
+              }
             />
-          </View>
-        </View>
-      </Modal>
+          ))}
+        </ListGroup>
+      </BottomSheet>
     </>
   );
 }
 
 const styles = StyleSheet.create({
   picker: {
+    height: size.input,
     flexDirection: 'row',
     alignItems: 'center',
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    height: 44,
-    gap: 4,
-  },
-  pickerText: {
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  modalOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-  },
-  modalContent: {
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingTop: 20,
-    paddingHorizontal: 20,
-    paddingBottom: 40,
-    maxHeight: '70%',
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-  },
-  countryRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-  },
-  countryName: {
-    fontSize: 16,
-  },
-  countryDial: {
-    fontSize: 15,
-    fontWeight: '600',
+    gap: space.sm,
+    paddingHorizontal: space.md + 2,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    borderColor: color.border,
+    backgroundColor: color.surface,
   },
 });
