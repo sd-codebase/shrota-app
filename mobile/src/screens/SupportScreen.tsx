@@ -96,7 +96,7 @@ export function SupportScreen() {
             </Text>
             <View style={styles.meta}>
               <Tag kind="neutral" label={STATUS_LABEL[item.status] ?? item.status} />
-              <Text variant="caption" color="muted">
+              <Text variant="caption" color="muted" style={styles.when}>
                 {timeAgo(item.last_message_at)}
               </Text>
             </View>
@@ -152,5 +152,6 @@ const styles = StyleSheet.create({
   empty: { flexGrow: 1, justifyContent: 'center' },
   ticket: { gap: space.sm },
   meta: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  when: { flex: 1 },
   form: { gap: space.md, paddingBottom: space.md },
 });

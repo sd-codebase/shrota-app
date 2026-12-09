@@ -105,7 +105,7 @@ export function SupportTicketScreen() {
         ) : (
           <View style={styles.composer}>
             <View style={styles.input}>
-              <TextField value={reply} onChangeText={setReply} placeholder="Write a reply" multiline maxLength={BODY_MAX} accessibilityLabel="Your reply" />
+              <TextField value={reply} onChangeText={setReply} placeholder="Write a reply" multiline compact maxLength={BODY_MAX} accessibilityLabel="Your reply" />
             </View>
             <Button label="Send" fullWidth={false} onPress={send} loading={sending} disabled={!reply.trim()} />
           </View>
@@ -141,6 +141,6 @@ const styles = StyleSheet.create({
   bubble: { maxWidth: '85%', gap: space.xs, padding: space.md, borderRadius: radius.md },
   mine: { alignSelf: 'flex-end', backgroundColor: color.accent },
   theirs: { alignSelf: 'flex-start', backgroundColor: color.surface },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, padding: pagePadding, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.border },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: space.sm, padding: pagePadding, paddingBottom: pagePadding + space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.border },
   input: { flex: 1 },
 });
