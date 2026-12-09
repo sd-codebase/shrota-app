@@ -28,8 +28,8 @@ function scan(file) {
   return hits;
 }
 
-// Allowed in src/ui: the one white logo tile and two scrim/ink overlays that are alpha variants of tokens.
-const UI_ALLOW = [/#FFFFFF/, /rgba\(0,0,0,0\.7\)/, /rgba\(10,10,10,0\.2\)/, /#555555/];
+// Nothing is allowed in src/ui: every value comes from src/theme.
+const UI_ALLOW = [];
 
 let failed = false;
 const files = walk(root).filter((f) => !f.includes(`${path.sep}theme${path.sep}`));

@@ -1,7 +1,7 @@
 import React from 'react';
 import { DimensionValue, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
-import { color, radius } from '../theme';
+import { color, palette, radius } from '../theme';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
@@ -45,5 +45,5 @@ export function Cover({ uri, title, width = '100%', radiusSize = radius.sm, lock
 const styles = StyleSheet.create({
   frame: { overflow: 'hidden', backgroundColor: color.surfaceRaised },
   placeholder: { flex: 1, justifyContent: 'space-between', padding: 10, backgroundColor: color.surface },
-  lock: { position: 'absolute', top: 6, right: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(0,0,0,0.7)', alignItems: 'center', justifyContent: 'center' },
+  lock: { position: 'absolute', top: 6, right: 6, width: 26, height: 26, borderRadius: 13, backgroundColor: palette.scrimSoft, alignItems: 'center', justifyContent: 'center' },
 });
