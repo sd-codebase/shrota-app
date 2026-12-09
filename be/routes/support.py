@@ -3,15 +3,20 @@ Support tickets. Listeners write from the app (/v1/support); full admins read
 and reply from the dashboard (/support). An admin reply appears in the
 listener's in-app inbox as a personal entry. It does NOT send a push.
 """
+import os
+import secrets
 from datetime import datetime
+from pathlib import Path
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from config import UPLOAD_DIR
 from database import get_db
 from models.admin import Admin
 from models.notification import Notification
@@ -30,20 +35,34 @@ user_router = APIRouter(
 admin_router = APIRouter(prefix="/support", tags=["Support (admin)"])
 
 
+# Screenshots are private: stored outside any static or public path and only
+# served through the owner-or-admin routes below.
+SUPPORT_IMAGES_DIR = os.path.join(UPLOAD_DIR, "support-images")
+Path(SUPPORT_IMAGES_DIR).mkdir(parents=True, exist_ok=True)
+
+
 class TicketCreate(BaseModel):
     subject: str
     category: Optional[str] = "general"
     message: str
+    # File name returned by POST /v1/support/images.
+    image: Optional[str] = None
 
 
 class MessageIn(BaseModel):
     message: str
 
 
+class UserMessageIn(MessageIn):
+    image: Optional[str] = None
+
+
 class MessageOut(BaseModel):
     id: str
     sender: str
     body: str
+    # Fetch with GET /v1/support/images/{image} (listener) or /support/images/{image} (admin).
+    image: Optional[str] = None
     created_at: datetime
 
 
@@ -68,7 +87,7 @@ def _ticket(t: SupportTicket) -> dict:
 
 
 def _msgs(rows) -> list[MessageOut]:
-    return [MessageOut(id=str(m.id), sender=m.sender, body=m.body, created_at=m.created_at) for m in rows]
+    return [MessageOut(id=str(m.id), sender=m.sender, body=m.body, image=m.image, created_at=m.created_at) for m in rows]
 
 
 async def _messages(db: AsyncSession, ticket_id) -> list[SupportMessage]:
@@ -93,6 +112,53 @@ async def _mine(db: AsyncSession, user: User, ticket_id: str) -> SupportTicket:
     return t
 
 
+def _image_path(name: str) -> str:
+    return os.path.join(SUPPORT_IMAGES_DIR, name)
+
+
+def _check_attachment(user: User, name: Optional[str]) -> Optional[str]:
+    """The listener's own uploaded file, or None. Anything else is a 422."""
+    if not name:
+        return None
+    if not support.owns_image(name, user.id.hex) or not os.path.isfile(_image_path(name)):
+        raise HTTPException(status_code=422, detail="That image could not be found. Please upload it again.")
+    return name
+
+
+def _send_image(name: str) -> FileResponse:
+    if not support.is_image_name(name) or not os.path.isfile(_image_path(name)):
+        raise HTTPException(status_code=404, detail="Image not found")
+    return FileResponse(
+        _image_path(name), media_type=support.image_media_type(name),
+        headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff"},
+    )
+
+
+@user_router.post("/images", status_code=201)
+async def upload_image(file: UploadFile = File(...), user: User = Depends(get_current_user)):
+    """Upload one screenshot (jpg, png or webp, up to 5 MB); attach it by name when sending a message."""
+    data = await file.read(support.MAX_IMAGE_BYTES + 1)
+    if len(data) > support.MAX_IMAGE_BYTES:
+        raise HTTPException(status_code=413, detail=f"Image is too large (max {support.MAX_IMAGE_BYTES // (1024 * 1024)} MB)")
+    ext = support.sniff_image(data)
+    if not ext:
+        raise HTTPException(status_code=422, detail="Only JPG, PNG or WebP images are allowed")
+    mine = sum(1 for n in os.listdir(SUPPORT_IMAGES_DIR) if n.startswith(user.id.hex + "_"))
+    if mine >= support.MAX_IMAGES_PER_USER:
+        raise HTTPException(status_code=429, detail="Too many images uploaded")
+    name = support.new_image_name(user.id.hex, secrets.token_hex(16), ext)
+    with open(_image_path(name), "wb") as f:
+        f.write(data)
+    return {"image": name}
+
+
+@user_router.get("/images/{filename}")
+async def my_image(filename: str, user: User = Depends(get_current_user)):
+    if not support.owns_image(filename, user.id.hex):
+        raise HTTPException(status_code=404, detail="Image not found")
+    return _send_image(filename)
+
+
 @user_router.post("/tickets", response_model=TicketDetail, status_code=201)
 async def create_ticket(payload: TicketCreate, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     try:
@@ -101,6 +167,7 @@ async def create_ticket(payload: TicketCreate, user: User = Depends(get_current_
         body = support.clean_body(payload.message)
     except support.SupportError as e:
         raise HTTPException(status_code=422, detail=str(e))
+    image = _check_attachment(user, payload.image)
     open_count = await db.scalar(
         select(func.count(SupportTicket.id)).where(SupportTicket.user_id == user.id, SupportTicket.status != "closed")
     ) or 0
@@ -109,7 +176,7 @@ async def create_ticket(payload: TicketCreate, user: User = Depends(get_current_
     t = SupportTicket(user_id=user.id, subject=subject, category=category, status="open", last_message_at=utc_now())
     db.add(t)
     await db.flush()
-    db.add(SupportMessage(ticket_id=t.id, sender="user", body=body))
+    db.add(SupportMessage(ticket_id=t.id, sender="user", body=body, image=image))
     await db.commit()
     await db.refresh(t)
     return TicketDetail(**_ticket(t), messages=_msgs(await _messages(db, t.id)))
@@ -130,7 +197,7 @@ async def my_ticket(ticket_id: str, user: User = Depends(get_current_user), db: 
 
 
 @user_router.post("/tickets/{ticket_id}/messages", response_model=TicketDetail)
-async def add_message(ticket_id: str, payload: MessageIn, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def add_message(ticket_id: str, payload: UserMessageIn, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     t = await _mine(db, user, ticket_id)
     if not support.can_add_message(t.status):
         raise HTTPException(status_code=409, detail="This ticket is closed. Please open a new one.")
@@ -138,7 +205,8 @@ async def add_message(ticket_id: str, payload: MessageIn, user: User = Depends(g
         body = support.clean_body(payload.message)
     except support.SupportError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    db.add(SupportMessage(ticket_id=t.id, sender="user", body=body))
+    image = _check_attachment(user, payload.image)
+    db.add(SupportMessage(ticket_id=t.id, sender="user", body=body, image=image))
     t.status = support.status_after_user_message(t.status)
     t.last_message_at = utc_now()
     await db.commit()
@@ -168,6 +236,11 @@ async def admin_list(
         q = q.where(SupportTicket.status == status)
     rows = (await db.execute(q.order_by(SupportTicket.last_message_at.desc()).offset(skip).limit(limit))).all()
     return [TicketDetail(**_ticket(t), messages=[], user_name=n, user_email=e) for t, n, e in rows]
+
+
+@admin_router.get("/images/{filename}")
+async def admin_image(filename: str, admin: Admin = Depends(require_full_admin)):
+    return _send_image(filename)
 
 
 @admin_router.get("/tickets/{ticket_id}", response_model=TicketDetail)
