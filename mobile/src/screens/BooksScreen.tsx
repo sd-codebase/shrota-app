@@ -15,7 +15,6 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { CompositeNavigationProp } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { MiniPlayer } from '../components/MiniPlayer';
 import { Carousel } from '../components/Carousel';
 import { PreferencesModal } from '../components/PreferencesModal';
 import { ExploreCard } from '../components/ExploreCard';
@@ -246,11 +245,6 @@ export function BooksScreen() {
     navigation.navigate('BookDetails', { book });
   };
 
-  const handleMiniPlayerPress = () => {
-    if (currentBook) {
-      navigation.navigate('Player', { book: currentBook });
-    }
-  };
 
   const handleSeeAll = (sectionType: SectionType, title: string, genreId?: string, sourceBookId?: string) => {
     navigation.navigate('SectionList', {
@@ -435,7 +429,6 @@ export function BooksScreen() {
         </ScrollView>
       )}
 
-      <MiniPlayer onPress={handleMiniPlayerPress} />
 
       <PreferencesModal
         visible={showPreferencesModal}

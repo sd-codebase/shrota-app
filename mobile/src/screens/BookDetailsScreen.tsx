@@ -16,7 +16,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Ionicons } from '@expo/vector-icons';
-import { MiniPlayer } from '../components/MiniPlayer';
 import { usePlayer } from '../context/PlayerContext';
 import { useTheme } from '../context/ThemeContext';
 import { AudioBook, AudioChapter, RootStackParamList, HomeStackParamList, BookProgress, Genre, Language, Publication } from '../types';
@@ -278,11 +277,6 @@ export function BookDetailsScreen() {
     }
   };
 
-  const handleMiniPlayerPress = () => {
-    if (currentBook) {
-      navigation.navigate('Player', { book: currentBook });
-    }
-  };
 
   const renderChapterItem = (chapter: AudioChapter, index: number) => {
     const isPlayable = chapter.isPublished && chapter.audioUrl;
@@ -653,7 +647,6 @@ export function BookDetailsScreen() {
         </View>
       </ScrollView>
 
-      <MiniPlayer onPress={handleMiniPlayerPress} />
     </SafeAreaView>
   );
 }

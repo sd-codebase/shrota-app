@@ -34,7 +34,7 @@ export { SectionHeader } from './SectionHeader';
 export { AppHeader } from './AppHeader';
 export type { AppHeaderProps } from './AppHeader';
 export { Screen } from './Screen';
-export { OverlayInsetProvider, useBottomOverlayInset, useTabBarBottom, useMiniPlayerBottom } from './OverlayInset';
+export { useTabBarBottom, useMiniPlayerBottom, useFloatingChromeHeight } from './OverlayInset';
 export { Cover } from './Cover';
 export { BookCard } from './BookCard';
 export { BookRow } from './BookRow';

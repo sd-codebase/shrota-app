@@ -3,8 +3,6 @@ import { View, StyleSheet } from 'react-native';
 import { NavigationContainer, NavigationContainerRef, LinkingOptions, NavigationState } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SplashScreen } from '../screens/SplashScreen';
 import { LoginScreen } from '../screens/LoginScreen';
@@ -30,6 +28,9 @@ import { Analytics, AnalyticsEvents } from '../services/analytics';
 import { fetchActiveAppOpenAd } from '../services/api';
 import { getAppOpenAdUrl } from '../config';
 import { AppOpenAdOverlay } from '../components/AppOpenAdOverlay';
+import { MiniPlayer } from '../components/MiniPlayer';
+import { usePlayerStore } from '../stores/playerStore';
+import { FloatingTabBar, TabItem, useFloatingChromeHeight } from '../ui';
 
 // Helper to get the current route name from navigation state
 function getActiveRouteName(state: NavigationState | undefined): string | undefined {
@@ -127,72 +128,35 @@ function ProfileStackScreen() {
   );
 }
 
+// Order and labels follow the Version 2 design: Home, Search, Library, Profile.
+const TABS: TabItem[] = [
+  { route: 'Home', label: 'Home', icon: 'home-outline', iconActive: 'home' },
+  { route: 'Search', label: 'Search', icon: 'search-outline', iconActive: 'search' },
+  { route: 'Bookshelf', label: 'Library', icon: 'library-outline', iconActive: 'library' },
+  { route: 'Profile', label: 'Profile', icon: 'person-outline', iconActive: 'person' },
+];
+
 function MainTabNavigator() {
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
+  const miniPlayerVisible = usePlayerStore((state) => state.currentBook !== null);
+  const chromeHeight = useFloatingChromeHeight(miniPlayerVisible);
 
   return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: {
-          backgroundColor: colors.card,
-          borderTopColor: colors.border,
-          borderTopWidth: 1,
-          height: 60 + insets.bottom,
-          paddingBottom: 8 + insets.bottom,
-          paddingTop: 8,
-        },
-        tabBarActiveTintColor: colors.brand.orange,
-        tabBarInactiveTintColor: colors.textSecondary,
-        tabBarShowLabel: false,
-      }}
-    >
-      <Tab.Screen
-        name="Home"
-        component={HomeStackScreen}
-        options={{
-          tabBarIcon: ({ color, size, focused }) => (
-            <View style={styles.tabIconContainer}>
-              <Ionicons name={focused ? 'home' : 'home-outline'} size={24} color={color} />
-            </View>
-          ),
+    <View style={styles.root}>
+      <Tab.Navigator
+        tabBar={(props) => <FloatingTabBar {...props} items={TABS} />}
+        screenOptions={{
+          headerShown: false,
+          // The floating tab bar and mini player sit over the screens, so every tab screen reserves their height.
+          sceneStyle: { paddingBottom: chromeHeight },
         }}
-      />
-      <Tab.Screen
-        name="Bookshelf"
-        component={BookshelfStackScreen}
-        options={{
-          tabBarIcon: ({ color, size, focused }) => (
-            <View style={styles.tabIconContainer}>
-              <Ionicons name={focused ? 'library' : 'library-outline'} size={24} color={color} />
-            </View>
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Search"
-        component={ExploreStackScreen}
-        options={{
-          tabBarIcon: ({ color, size, focused }) => (
-            <View style={styles.tabIconContainer}>
-              <Ionicons name={focused ? 'search' : 'search-outline'} size={24} color={color} />
-            </View>
-          ),
-        }}
-      />
-      <Tab.Screen
-        name="Profile"
-        component={ProfileStackScreen}
-        options={{
-          tabBarIcon: ({ color, size, focused }) => (
-            <View style={styles.tabIconContainer}>
-              <Ionicons name={focused ? 'person' : 'person-outline'} size={24} color={color} />
-            </View>
-          ),
-        }}
-      />
-    </Tab.Navigator>
+      >
+        <Tab.Screen name="Home" component={HomeStackScreen} />
+        <Tab.Screen name="Search" component={ExploreStackScreen} />
+        <Tab.Screen name="Bookshelf" component={BookshelfStackScreen} />
+        <Tab.Screen name="Profile" component={ProfileStackScreen} />
+      </Tab.Navigator>
+      <MiniPlayer />
+    </View>
   );
 }
 
@@ -318,9 +282,5 @@ export function AppNavigator() {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-  },
-  tabIconContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
