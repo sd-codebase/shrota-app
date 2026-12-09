@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
-import { color, radius, shadow, size, space } from '../theme';
+import { color, palette, radius, shadow, size, space } from '../theme';
 import { Cover } from './Cover';
 import { IconButton } from './IconButton';
 import { ProgressBar } from './ProgressBar';
@@ -45,7 +45,7 @@ export function MiniPlayerBar({ title, subtitle, coverUrl, playing, progress = 0
         iconColor="accent"
         style={styles.play}
       />
-      {progress > 0 ? <ProgressBar value={progress} fill={color.textOnAccent} track="rgba(10,10,10,0.2)" style={styles.progress} /> : null}
+      {progress > 0 ? <ProgressBar value={progress} fill={color.textOnAccent} track={palette.inkTrack} style={styles.progress} /> : null}
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Switch } from 'react-native';
-import { color } from '../theme';
+import { color, palette } from '../theme';
 
 export interface ToggleProps {
   value: boolean;
@@ -18,7 +18,7 @@ export function Toggle({ value, onValueChange, label, disabled }: ToggleProps) {
       disabled={disabled}
       accessibilityLabel={label}
       trackColor={{ false: color.toggleOff, true: color.accent }}
-      thumbColor="#FFFFFF"
+      thumbColor={palette.white}
     />
   );
 }

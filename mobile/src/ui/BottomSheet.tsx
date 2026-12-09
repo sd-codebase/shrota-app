@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Dimensions, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color, motion, radius, size, space } from '../theme';
+import { color, motion, palette, radius, size, space } from '../theme';
 import { Text } from './Text';
 
 export interface BottomSheetProps {
@@ -69,6 +69,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg + 2,
     paddingTop: space.sm + 2,
   },
-  handle: { alignSelf: 'center', width: 40, height: size.progress, borderRadius: 2, backgroundColor: '#555555', marginBottom: space.md },
+  handle: { alignSelf: 'center', width: 40, height: size.progress, borderRadius: 2, backgroundColor: palette.handle, marginBottom: space.md },
   title: { paddingBottom: space.sm },
 });

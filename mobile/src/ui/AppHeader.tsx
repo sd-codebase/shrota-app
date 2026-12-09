@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { color, pagePadding, radius, size, space } from '../theme';
+import { color, pagePadding, palette, radius, size, space } from '../theme';
 import { IconButton } from './IconButton';
 import { Text } from './Text';
 
@@ -52,7 +52,7 @@ export function AppHeader({ title, subtitle, logo, onBack, backLabel = 'Go back'
 const styles = StyleSheet.create({
   bar: { backgroundColor: color.header, borderBottomWidth: 1, borderBottomColor: color.headerBorder },
   inner: { height: size.header, flexDirection: 'row', alignItems: 'center', paddingHorizontal: pagePadding, gap: space.sm },
-  tile: { width: 44, height: 44, borderRadius: radius.md - 2, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  tile: { width: 44, height: 44, borderRadius: radius.md - 2, backgroundColor: palette.white, alignItems: 'center', justifyContent: 'center' },
   logo: { width: 40, height: 40 },
   back: { marginLeft: -space.sm },
   titles: { flex: 1 },

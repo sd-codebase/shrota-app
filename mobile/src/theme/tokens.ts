@@ -29,6 +29,7 @@ export const palette = {
   faint: '#777777', // chevrons, hints
   track: '#333333', // progress / slider track
   toggleOff: '#444444',
+  handle: '#555555', // bottom sheet grab handle
 
   // Brand
   orange: '#F26722', // the logo orange: buttons, active tab, progress
@@ -46,6 +47,7 @@ export const palette = {
 
   scrim: 'rgba(0,0,0,0.62)', // behind sheets and dialogs
   scrimSoft: 'rgba(0,0,0,0.7)', // small badges over a cover
+  inkTrack: 'rgba(10,10,10,0.2)', // progress track drawn on top of orange
 } as const;
 
 /** Semantic names. Components use these, not the raw palette. */
