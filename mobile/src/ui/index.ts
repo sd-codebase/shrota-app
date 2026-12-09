@@ -22,6 +22,7 @@ export { Card } from './Card';
 export { Divider } from './Divider';
 export { Avatar, initialOf } from './Avatar';
 export { Toggle } from './Toggle';
+export { Checkbox } from './Checkbox';
 export { ProgressBar } from './ProgressBar';
 export { Rating } from './Rating';
 export { Skeleton } from './Skeleton';
