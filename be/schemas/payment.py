@@ -113,6 +113,34 @@ class SubscriptionStatusResponse(BaseModel):
     auto_renewing: Optional[bool] = None
     # For the "Manage subscription" deep link into Play.
     play_product_id: Optional[str] = None
+    # Added for the redesigned app; older fields above keep their meaning.
+    # state: none | active | grace_period | on_hold | paused | canceled | expired | pending
+    state: str = "none"
+    has_access: bool = False
+    access_until: Optional[datetime] = None
+    can_resubscribe: bool = True
+    manage_in_play: bool = False
+
+
+class PurchaseHistoryItem(BaseModel):
+    id: str
+    kind: str  # book | subscription
+    title: str
+    book_id: Optional[str] = None
+    product_id: str
+    status: str
+    price: Optional[int] = None
+    order_id: Optional[str] = None
+    purchased_at: datetime
+    expires_at: Optional[datetime] = None
+    is_test: bool = False
+
+
+class PurchaseHistoryResponse(BaseModel):
+    items: list[PurchaseHistoryItem]
+    total: int
+    page: int
+    per_page: int
 
 
 class GoogleVerifyRequest(BaseModel):

@@ -15,8 +15,8 @@ import asyncio
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -34,10 +34,12 @@ from schemas.payment import (
     BookAccessResponse,
     GoogleVerifyRequest,
     GoogleVerifyResponse,
+    PurchaseHistoryItem,
+    PurchaseHistoryResponse,
     StorePlanResponse,
     SubscriptionStatusResponse,
 )
-from services import feature_flags, google_play, payment_service
+from services import feature_flags, google_play, payment_service, subscription_state
 from services.payment_service import PurchaseOwnershipError
 
 router = APIRouter(prefix="/v1/payments", tags=["Payments"])
@@ -86,16 +88,63 @@ async def get_subscription_status(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    active = await payment_service.get_active_subscription(db, current_user.id)
-    if not active:
-        return SubscriptionStatusResponse(is_active=False)
+    """
+    The listener's subscription in one of the states the app shows: none,
+    active, grace_period, on_hold, paused, canceled (access_until), expired,
+    pending. `is_active` is kept for app versions that predate `state`.
+    """
+    now = datetime.now(timezone.utc)
+    rows = (
+        await db.execute(
+            select(StorePurchase).where(
+                StorePurchase.user_id == current_user.id, StorePurchase.kind == "subscription"
+            )
+        )
+    ).scalars().all()
+    info = subscription_state.describe(subscription_state.pick_current(rows, now), now)
     return SubscriptionStatusResponse(
-        is_active=True,
-        plan_name=active.item_title,
-        status=active.status,
-        expires_at=active.expires_at,
-        auto_renewing=active.auto_renewing,
-        play_product_id=active.product_id,
+        is_active=info["has_access"],
+        plan_name=info["plan_name"],
+        status=info["status"],
+        expires_at=info["expires_at"],
+        auto_renewing=info["auto_renewing"],
+        play_product_id=info["play_product_id"],
+        state=info["state"],
+        has_access=info["has_access"],
+        access_until=info["access_until"],
+        can_resubscribe=info["can_resubscribe"],
+        manage_in_play=info["manage_in_play"],
+    )
+
+
+@router.get("/history", response_model=PurchaseHistoryResponse)
+async def get_purchase_history(
+    page: int = Query(1, ge=1),
+    per_page: int = Query(20, ge=1, le=50),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    The listener's Prime books and subscriptions, newest first. Always
+    available, even with the payments flag off: it is their own record, and a
+    purchase that went through must stay visible.
+    """
+    mine = StorePurchase.user_id == current_user.id
+    total = await db.scalar(select(func.count(StorePurchase.id)).where(mine)) or 0
+    rows = (
+        await db.execute(
+            select(StorePurchase)
+            .where(mine)
+            .order_by(func.coalesce(StorePurchase.purchased_at, StorePurchase.created_at).desc())
+            .offset((page - 1) * per_page)
+            .limit(per_page)
+        )
+    ).scalars().all()
+    return PurchaseHistoryResponse(
+        items=[PurchaseHistoryItem(**subscription_state.history_item(r)) for r in rows],
+        total=total,
+        page=page,
+        per_page=per_page,
     )
 
 
