@@ -101,10 +101,11 @@ const styles = StyleSheet.create({
     backgroundColor: color.surface,
   },
   multiline: { minHeight: 120, alignItems: 'flex-start', paddingVertical: space.md },
-  input: { flex: 1, color: color.text, ...typeStyle('bodyLarge'), paddingVertical: 0 },
-  inputMultiline: { textAlignVertical: 'top', minHeight: 96 },
+  // Single-line: fill the field height and centre the text on it, so the icon and the text share one centre line.
+  input: { flex: 1, height: '100%', color: color.text, ...typeStyle('bodyLarge'), paddingVertical: 0, textAlignVertical: 'center', includeFontPadding: false },
+  inputMultiline: { height: undefined, textAlignVertical: 'top', minHeight: 96 },
   compact: { minHeight: size.input, maxHeight: 140, alignItems: 'center', paddingVertical: space.sm },
-  inputCompact: { textAlignVertical: 'center', maxHeight: 120 },
+  inputCompact: { height: undefined, textAlignVertical: 'center', maxHeight: 120 },
   note: { marginTop: space.xs },
   clear: { width: 32, height: 32, marginRight: -space.sm },
 });
