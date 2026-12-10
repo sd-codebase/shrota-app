@@ -105,7 +105,7 @@ export function AppOpenAdOverlay({ imageUrl, link, onClose }: AppOpenAdOverlayPr
           ]}
         >
           {link ? <Button label="Know More" onPress={handleKnowMore} style={styles.button} /> : null}
-          <Button label="Continue to Shrota" variant="ghost" fullWidth={false} onPress={onClose} />
+          <Button label="Continue to Shrota" variant="ghost" fullWidth={false} onPress={onClose} style={styles.continue} />
         </Animated.View>
       )}
     </View>
@@ -144,4 +144,6 @@ const styles = StyleSheet.create({
     gap: space.md,
   },
   button: { width: '100%', maxWidth: 360 },
+  // fullWidth={false} pins a button to the left; this one belongs in the middle.
+  continue: { alignSelf: 'center' },
 });
