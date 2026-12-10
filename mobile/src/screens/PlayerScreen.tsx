@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ChapterRow } from '../components/ChapterRow';
@@ -17,6 +18,8 @@ import { BottomSheet, Chip, Cover, Dialog, Icon, IconButton, Screen, Text, Touch
 type PlayerScreenProps = NativeStackScreenProps<RootStackParamList, 'Player'>;
 
 export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
+  const { height: windowHeight } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const { book } = route.params;
   const { isAuthenticated } = useAuth();
   const {
@@ -147,6 +150,8 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
   };
 
   const currentChapter = currentBook?.chapters[currentChapterIndex];
+  // Shorter phones: shrink the cover so the speed and sleep buttons never end up under the system bar.
+  const artSize = Math.max(150, Math.min(340, windowHeight - insets.bottom - 560));
   const playableChaptersCount = currentBook?.chapters.length ?? 0;
   const hasNextChapter = currentBook && currentChapterIndex < playableChaptersCount - 1;
   const hasPrevChapter = currentBook && currentChapterIndex > 0;
@@ -186,8 +191,8 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
         ),
       }}
     >
-      <View style={styles.content}>
-        <Cover uri={currentChapter?.thumbnail || book.thumbnail} title={book.title} width="100%" radiusSize={radius.md} style={styles.artwork} />
+      <View style={[styles.content, { paddingBottom: insets.bottom + space.lg }]}>
+        <Cover uri={currentChapter?.thumbnail || book.thumbnail} title={book.title} width="100%" radiusSize={radius.md} style={[styles.artwork, { maxWidth: artSize, maxHeight: artSize }]} />
 
         <View style={styles.info}>
           <Text variant="title" numberOfLines={2} align="center">

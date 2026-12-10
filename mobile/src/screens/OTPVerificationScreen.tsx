@@ -184,7 +184,7 @@ export function OTPVerificationScreen() {
           </Text>
         </View>
 
-        <OtpInput ref={otpRef} value={otp} onChange={setOtp} disabled={isLoading} />
+        <OtpInput ref={otpRef} value={otp} onChange={(next) => { setOtp(next); if (error) setError(null); }} disabled={isLoading} />
         {error ? (
           <Text variant="caption" color="danger" align="center" style={styles.note}>
             {error}

@@ -3,6 +3,7 @@ import { View, ActivityIndicator, StyleSheet, AppState, AppStateStatus } from 'r
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import TrackPlayer from 'react-native-track-player';
+import { usePlayerStore } from './src/stores/playerStore';
 import { useFonts, Mukta_400Regular, Mukta_600SemiBold, Mukta_700Bold, Mukta_800ExtraBold } from '@expo-google-fonts/mukta';
 import { AppNavigator, navigate } from './src/navigation';
 import { PlayerProvider, usePlayer } from './src/context/PlayerContext';
@@ -104,6 +105,20 @@ function LoadingScreen() {
 }
 
 // Main app content wrapped with player setup
+// Signing out (or an expired session) must silence the player and hide the mini player.
+function StopPlaybackOnSignOut() {
+  const { isAuthenticated } = useAuth();
+  const wasAuthenticated = useRef(false);
+  useEffect(() => {
+    if (wasAuthenticated.current && !isAuthenticated) {
+      TrackPlayer.reset().catch(() => {});
+      usePlayerStore.getState().reset();
+    }
+    wasAuthenticated.current = isAuthenticated;
+  }, [isAuthenticated]);
+  return null;
+}
+
 function AppContent() {
   const [isPlayerReady, setIsPlayerReady] = useState(false);
   // Mukta serves English and Marathi. If it ever fails to load we carry on with the system font.
@@ -142,6 +157,7 @@ function AppContent() {
       <BillingProvider>
         <DownloadProvider>
           <PlayerProvider>
+            <StopPlaybackOnSignOut />
             <NotificationHandler />
             <WhatsAppReminderHandler />
             <AppNavigator />

@@ -1,6 +1,9 @@
 import React, { createRef, useRef, useState, useEffect } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { NavigationContainer, NavigationContainerRef, LinkingOptions, NavigationState } from '@react-navigation/native';
+import { NavigationContainer, NavigationContainerRef, LinkingOptions, NavigationState, DarkTheme } from '@react-navigation/native';
+import * as NavigationBar from 'expo-navigation-bar';
+import * as SystemUI from 'expo-system-ui';
+import { color } from '../theme';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 
@@ -151,7 +154,7 @@ function MainTabNavigator() {
         screenOptions={{
           headerShown: false,
           // The floating tab bar and mini player sit over the screens, so every tab screen reserves their height.
-          sceneStyle: { paddingBottom: chromeHeight },
+          sceneStyle: { paddingBottom: chromeHeight, backgroundColor: color.background },
         }}
       >
         <Tab.Screen name="Home" component={HomeStackScreen} />
@@ -164,7 +167,19 @@ function MainTabNavigator() {
   );
 }
 
+// react-navigation defaults to a light theme; its background shows behind the floating tab bar.
+const navTheme = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: color.background, card: color.header, border: color.border, primary: color.accent, text: color.text },
+};
+
 export function AppNavigator() {
+  // Match the phone's own bars (gesture area / back-home-recents buttons) to the theme.
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync(color.background).catch(() => {});
+    NavigationBar.setButtonStyleAsync('light').catch(() => {});
+  }, []);
+
   const { colors } = useTheme();
   const routeNameRef = useRef<string | undefined>();
 
@@ -227,6 +242,7 @@ export function AppNavigator() {
   return (
     <View style={styles.root}>
       <NavigationContainer
+        theme={navTheme}
         ref={navigationRef}
         linking={linking}
         onReady={onNavigationReady}
