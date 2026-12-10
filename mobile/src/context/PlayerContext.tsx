@@ -16,6 +16,7 @@ import { usePlayerStore } from '../stores/playerStore';
 import { saveChapterProgress, getChapterProgress } from '../services/chapterProgressService';
 import { DEFAULT_AUDIOBOOK_ARTWORK } from '../constants/placeholders';
 import { Analytics } from '../services/analytics';
+import { noteChapterFinished } from '../services/reviewPrompt';
 
 const AUTH_TOKEN_KEY = '@shrota_auth_token';
 const PROGRESS_SAVE_INTERVAL = 10000; // Save every 10 seconds
@@ -180,6 +181,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         // Track chapter completion if moving to next chapter
         if (book && event.index > prevChapterIndex) {
           Analytics.trackChapterCompleted(book.id, prevChapterIndex);
+          noteChapterFinished();
 
           // Check if book is completed (moved past the last chapter)
           if (event.index >= book.chapters.length - 1) {
@@ -197,8 +199,14 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       }
     });
 
+    // The last chapter has no next track, so its end shows up as the queue ending.
+    const queueEnded = TrackPlayer.addEventListener(Event.PlaybackQueueEnded, () => {
+      noteChapterFinished();
+    });
+
     return () => {
       subscription.remove();
+      queueEnded.remove();
     };
   }, []);
 
