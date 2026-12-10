@@ -6,6 +6,7 @@ import TrackPlayer from 'react-native-track-player';
 import { usePlayerStore } from './src/stores/playerStore';
 import { useFonts, Mukta_400Regular, Mukta_600SemiBold, Mukta_700Bold, Mukta_800ExtraBold } from '@expo-google-fonts/mukta';
 import { AppNavigator, navigate } from './src/navigation';
+import { ReviewPrompt } from './src/components/ReviewPrompt';
 import { PlayerProvider, usePlayer } from './src/context/PlayerContext';
 import { DownloadProvider } from './src/context/DownloadContext';
 import { ThemeProvider, useTheme } from './src/context/ThemeContext';
@@ -160,6 +161,7 @@ function AppContent() {
             <StopPlaybackOnSignOut />
             <NotificationHandler />
             <WhatsAppReminderHandler />
+            <ReviewPrompt />
             <AppNavigator />
           </PlayerProvider>
         </DownloadProvider>
