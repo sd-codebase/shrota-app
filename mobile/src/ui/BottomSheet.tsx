@@ -25,7 +25,11 @@ export function BottomSheet({ visible, onClose, title, children, footer, maxHeig
 
   // Android does not resize a Modal for the keyboard, so lift the sheet and shrink its scroll area by hand.
   useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', (e) => setKeyboard(e.endCoordinates.height + space.lg));
+    const show = Keyboard.addListener('keyboardDidShow', (e) => {
+      // Lift to the keyboard's top edge. Its reported height can leave out the nav bar area it covers.
+      const toTop = Dimensions.get('screen').height - e.endCoordinates.screenY;
+      setKeyboard(Math.max(e.endCoordinates.height, toTop) + space.sm);
+    });
     const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboard(0));
     return () => {
       show.remove();
