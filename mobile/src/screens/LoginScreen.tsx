@@ -9,6 +9,7 @@ import { CountryCodePicker, DEFAULT_COUNTRY_CODE } from '../components/CountryCo
 import { palette, radius, space } from '../theme';
 import { SupportContactButtons } from '../components/SupportContactButtons';
 import { Button, Screen, Text, TextField } from '../ui';
+import { filterDigits, filterEmail, isValidEmail, isValidPhone, phoneError } from '../utils/inputRules';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -39,8 +40,8 @@ export function LoginScreen() {
 
   const handleSendOTP = async () => {
     if (loginMode === 'whatsapp') {
-      if (!identifier.trim() || identifier.trim().length !== 10) {
-        setError('Please enter a valid 10-digit WhatsApp number');
+      if (!isValidPhone(identifier.trim(), countryCode)) {
+        setError(phoneError(countryCode));
         return;
       }
 
@@ -68,6 +69,10 @@ export function LoginScreen() {
     } else {
       if (!identifier.trim()) {
         setError('Please enter your email');
+        return;
+      }
+      if (!isValidEmail(identifier)) {
+        setError('Enter a valid email address, like name@example.com');
         return;
       }
 
@@ -125,7 +130,7 @@ export function LoginScreen() {
                     placeholder="WhatsApp number"
                     value={identifier}
                     onChangeText={(text) => {
-                      setIdentifier(text.replace(/\D/g, '').slice(0, 10));
+                      setIdentifier(filterDigits(text, 10));
                       setError(null);
                     }}
                     keyboardType="number-pad"
@@ -140,7 +145,7 @@ export function LoginScreen() {
                 placeholder="Email"
                 value={identifier}
                 onChangeText={(text) => {
-                  setIdentifier(text);
+                  setIdentifier(filterEmail(text));
                   setError(null);
                 }}
                 autoCapitalize="none"

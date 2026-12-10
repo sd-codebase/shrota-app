@@ -7,6 +7,7 @@ import { closeTicket, getTicket, replyToTicket, BODY_MAX, TicketDetail } from '.
 import { timeAgo } from '../utils/formatters';
 import { color, pagePadding, radius, space } from '../theme';
 import { Button, Dialog, ErrorState, IconButton, Screen, Skeleton, Text, TextField } from '../ui';
+import { filterFreeText } from '../utils/inputRules';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'SupportTicket'>;
 
@@ -105,7 +106,7 @@ export function SupportTicketScreen() {
         ) : (
           <View style={styles.composer}>
             <View style={styles.input}>
-              <TextField value={reply} onChangeText={setReply} placeholder="Write a reply" multiline compact maxLength={BODY_MAX} accessibilityLabel="Your reply" />
+              <TextField value={reply} onChangeText={(t) => setReply(filterFreeText(t, BODY_MAX))} placeholder="Write a reply" multiline compact maxLength={BODY_MAX} accessibilityLabel="Your reply" />
             </View>
             <Button label="Send" fullWidth={false} onPress={send} loading={sending} disabled={!reply.trim()} />
           </View>

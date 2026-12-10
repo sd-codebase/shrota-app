@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useRef } from 'react';
 import * as Application from 'expo-application';
+import { filterAddress, filterDigits, filterLandmark, filterPlace, isValidPhone, isValidPin, LIMITS, phoneError } from '../utils/inputRules';
 import { Linking, StyleSheet, View } from 'react-native';
 import { useNavigation, useRoute, CompositeNavigationProp, useFocusEffect, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -145,8 +146,8 @@ export function ProfileScreen() {
   };
 
   const handleSaveAddress = async () => {
-    if (addressForm.pin_code && !/^\d{6}$/.test(addressForm.pin_code)) {
-      setPinCodeError('Pin code must be exactly 6 digits');
+    if (addressForm.pin_code && !isValidPin(addressForm.pin_code)) {
+      setPinCodeError('Enter a valid 6-digit pin code (cannot start with 0)');
       return;
     }
     if (!token) {
@@ -157,7 +158,8 @@ export function ProfileScreen() {
     try {
       const payload: UpdateProfilePayload = {};
       (Object.keys(addressForm) as (keyof typeof addressForm)[]).forEach((key) => {
-        if (addressForm[key] !== (user?.[key] || '')) payload[key] = addressForm[key] || undefined;
+        const value = addressForm[key].trim();
+        if (value !== (user?.[key] || '')) payload[key] = value || undefined;
       });
       if (Object.keys(payload).length > 0) {
         await updateProfile(token, payload);
@@ -181,8 +183,8 @@ export function ProfileScreen() {
   const sendVerifyOtp = async (numberArg?: string) => {
     const number = numberArg || whatsappInput || user?.whatsapp_number;
     const cc = whatsappCountryCode || user?.country_code || '91';
-    if (!number || number.length !== 10) {
-      tell('Error', 'Please enter a valid 10-digit WhatsApp number');
+    if (!number || !isValidPhone(number, cc)) {
+      tell('Error', phoneError(cc));
       return;
     }
     if (!token) return;
@@ -405,15 +407,15 @@ export function ProfileScreen() {
         }
       >
         <View style={styles.form}>
-          <TextField label="Address" value={addressForm.address} onChangeText={setField('address')} placeholder="Enter your address" multiline maxLength={500} />
-          <TextField label="Village / landmark" value={addressForm.village_landmark} onChangeText={setField('village_landmark')} placeholder="Enter village or landmark" maxLength={200} />
-          <TextField label="Tahsil / city" value={addressForm.tahsil_city} onChangeText={setField('tahsil_city')} placeholder="Enter tahsil or city" maxLength={100} />
-          <TextField label="District" value={addressForm.district} onChangeText={setField('district')} placeholder="Enter district" maxLength={100} />
-          <TextField label="State" value={addressForm.state} onChangeText={setField('state')} placeholder="Enter state" maxLength={100} />
+          <TextField label="Address" value={addressForm.address} onChangeText={(t) => setField('address')(filterAddress(t))} placeholder="Enter your address" multiline maxLength={500} />
+          <TextField label="Village / landmark" value={addressForm.village_landmark} onChangeText={(t) => setField('village_landmark')(filterLandmark(t))} placeholder="Enter village or landmark" maxLength={200} />
+          <TextField label="Tahsil / city" value={addressForm.tahsil_city} onChangeText={(t) => setField('tahsil_city')(filterPlace(t))} placeholder="Enter tahsil or city" maxLength={100} />
+          <TextField label="District" value={addressForm.district} onChangeText={(t) => setField('district')(filterPlace(t))} placeholder="Enter district" maxLength={100} />
+          <TextField label="State" value={addressForm.state} onChangeText={(t) => setField('state')(filterPlace(t))} placeholder="Enter state" maxLength={100} />
           <TextField
             label="Pin code"
             value={addressForm.pin_code}
-            onChangeText={(text) => { setField('pin_code')(text.replace(/[^0-9]/g, '')); if (pinCodeError) setPinCodeError(''); }}
+            onChangeText={(text) => { setField('pin_code')(filterDigits(text, LIMITS.pin)); if (pinCodeError) setPinCodeError(''); }}
             placeholder="Enter 6-digit pin code"
             keyboardType="numeric"
             maxLength={6}
@@ -437,7 +439,7 @@ export function ProfileScreen() {
             <View style={styles.phoneField}>
               <TextField
                 value={whatsappInput}
-                onChangeText={(text) => setWhatsappInput(text.replace(/\D/g, '').slice(0, 10))}
+                onChangeText={(text) => setWhatsappInput(filterDigits(text, 10))}
                 keyboardType="number-pad"
                 placeholder="10-digit number"
                 maxLength={10}

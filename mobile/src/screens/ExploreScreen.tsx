@@ -16,6 +16,7 @@ import { Analytics } from '../services/analytics';
 import { AudioBook, ExploreFilters, HomeStackParamList } from '../types';
 import { color, pagePadding, space } from '../theme';
 import { BookCard, BookRow, EmptyState, IconButton, Screen, SearchField, Skeleton, fromAudioBook } from '../ui';
+import { filterSingleLine, LIMITS } from '../utils/inputRules';
 
 type NavigationProp = NativeStackNavigationProp<HomeStackParamList>;
 type ExploreRouteProp = RouteProp<HomeStackParamList, 'Explore'>;
@@ -209,7 +210,7 @@ export function ExploreScreen() {
     <Screen header={{ title: screenTitle, onBack: canGoBack ? () => navigation.goBack() : undefined }} scroll={false}>
       <View style={styles.toolbar}>
         <View style={styles.search}>
-          <SearchField value={searchText} onChangeText={setSearchText} placeholder="Search books by title" />
+          <SearchField value={searchText} onChangeText={(t) => setSearchText(filterSingleLine(t, LIMITS.search))} placeholder="Search books by title" maxLength={LIMITS.search} />
         </View>
         <IconButton icon="options-outline" label="Filters" variant="surface" badge={activeFilterCount || undefined} onPress={() => setSheetOpen(true)} />
         <IconButton icon={isGridView ? 'list' : 'grid'} label={isGridView ? 'Show as list' : 'Show as grid'} variant="surface" onPress={() => setIsGridView(!isGridView)} />

@@ -8,6 +8,7 @@ import { APP_LINKS } from '../constants/links';
 import { SupportContactButtons } from '../components/SupportContactButtons';
 import { color, radius, space } from '../theme';
 import { Button, Checkbox, Icon, Screen, Text, TextField } from '../ui';
+import { filterEmail, filterName, isValidEmail, isValidName, LIMITS } from '../utils/inputRules';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>;
 type RegisterRouteProp = RouteProp<RootStackParamList, 'Register'>;
@@ -111,9 +112,17 @@ export function RegisterScreen() {
       setNameError('Please enter your name');
       return;
     }
+    if (!isValidName(name)) {
+      setNameError('Use letters only, at least 2 characters');
+      return;
+    }
 
     if (!email.trim()) {
       setEmailError('Please enter your email');
+      return;
+    }
+    if (!isValidEmail(email)) {
+      setEmailError('Enter a valid email address, like name@example.com');
       return;
     }
 
@@ -184,10 +193,11 @@ export function RegisterScreen() {
             placeholder="Your full name"
             value={name}
             onChangeText={(t) => {
-              setName(t);
+              setName(filterName(t));
               setNameError(null);
             }}
             autoCapitalize="words"
+            maxLength={LIMITS.name}
             error={nameError}
           />
           <TextField
@@ -197,11 +207,13 @@ export function RegisterScreen() {
             placeholder="your@email.com"
             value={email}
             onChangeText={(t) => {
-              setEmail(t);
+              setEmail(filterEmail(t));
               setEmailError(null);
             }}
             autoCapitalize="none"
             keyboardType="email-address"
+            autoCorrect={false}
+            maxLength={LIMITS.email}
             error={emailError}
           />
           <TextField
