@@ -25,9 +25,19 @@ export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpIn
   const [focused, setFocused] = useState(false);
   const code = value.join('');
 
-  useImperativeHandle(ref, () => ({ focus: () => input.current?.focus() }), []);
+  // Android keeps an input "focused" after its keyboard is dismissed (e.g. by tapping a button), and
+  // focus() on it then does nothing. Blur first so the keyboard always comes back.
+  const openKeyboard = () => {
+    const field = input.current;
+    if (!field) return;
+    if (field.isFocused()) field.blur();
+    setTimeout(() => input.current?.focus(), 60);
+  };
+
+  useImperativeHandle(ref, () => ({ focus: openKeyboard }));
 
   const handleChange = (text: string) => {
+    if (disabled) return;
     const digits = text.replace(/[^0-9]/g, '').slice(0, length);
     onChange(Array.from({ length }, (_, i) => digits[i] ?? ''));
   };
@@ -37,7 +47,7 @@ export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpIn
 
   return (
     <View>
-      <Pressable style={styles.row} onPress={() => input.current?.focus()} disabled={disabled}>
+      <Pressable style={styles.row} onPress={openKeyboard}>
         {value.map((digit, index) => (
           <View
             key={index}
@@ -56,7 +66,6 @@ export const OtpInput = forwardRef<OtpInputHandle, OtpInputProps>(function OtpIn
         onChangeText={handleChange}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        editable={!disabled}
         keyboardType="number-pad"
         maxLength={length}
         caretHidden
