@@ -484,7 +484,7 @@ const styles = StyleSheet.create({
   body: { paddingHorizontal: pagePadding, paddingTop: space.md },
   hero: { alignItems: 'center', gap: space.md, paddingVertical: space.lg },
   heading: { marginBottom: space.sm },
-  social: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md, marginBottom: space.lg },
+  social: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: space.lg },
   form: { gap: space.md, paddingBottom: space.md },
   phoneRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   phoneField: { flex: 1 },

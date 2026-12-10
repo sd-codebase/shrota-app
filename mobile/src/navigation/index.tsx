@@ -1,5 +1,5 @@
 import React, { createRef, useRef, useState, useEffect } from 'react';
-import { View, StyleSheet } from 'react-native';
+import { View, StyleSheet, BackHandler, ToastAndroid, Platform } from 'react-native';
 import { NavigationContainer, NavigationContainerRef, LinkingOptions, NavigationState, DarkTheme } from '@react-navigation/native';
 import * as NavigationBar from 'expo-navigation-bar';
 import * as SystemUI from 'expo-system-ui';
@@ -150,6 +150,7 @@ function MainTabNavigator() {
   return (
     <View style={styles.root}>
       <Tab.Navigator
+        backBehavior="firstRoute"
         tabBar={(props) => <FloatingTabBar {...props} items={TABS} />}
         screenOptions={{
           headerShown: false,
@@ -174,6 +175,23 @@ const navTheme = {
 };
 
 export function AppNavigator() {
+  // Android Back: screens pop as usual and other tabs return to Home. On the first screen (Home, or Login
+  // when signed out) there is nothing to go back to, so ask for a second press instead of closing the app.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return undefined;
+    let lastPress = 0;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      const nav = navigationRef.current;
+      if (!nav || !nav.isReady() || nav.canGoBack()) return false;
+      const now = Date.now();
+      if (now - lastPress < 2000) return false;
+      lastPress = now;
+      ToastAndroid.show('Press back again to exit', ToastAndroid.SHORT);
+      return true;
+    });
+    return () => sub.remove();
+  }, []);
+
   // Match the phone's own bars (gesture area / back-home-recents buttons) to the theme.
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(color.background).catch(() => {});

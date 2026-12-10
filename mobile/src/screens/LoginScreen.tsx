@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../context/AuthContext';
 import { RootStackParamList } from '../types';
@@ -23,6 +23,19 @@ export function LoginScreen() {
   const [countryCode, setCountryCode] = useState(DEFAULT_COUNTRY_CODE);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Android Back in email mode returns to the WhatsApp form instead of leaving the screen.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (loginMode !== 'email') return false;
+        setLoginMode('whatsapp');
+        setError(null);
+        return true;
+      });
+      return () => sub.remove();
+    }, [loginMode]),
+  );
 
   const handleSendOTP = async () => {
     if (loginMode === 'whatsapp') {
