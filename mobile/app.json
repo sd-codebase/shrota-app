@@ -67,12 +67,19 @@
             "DEFAULT"
           ]
         }
-      ]
+      ],
+      "backgroundColor": "#0A0A0A"
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
+      [
+        "expo-navigation-bar",
+        {
+          "barStyle": "light"
+        }
+      ],
       [
         "expo-dev-client",
         {
