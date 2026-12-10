@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { color, space } from '../theme';
 import { BottomSheet, Button, ButtonRow, Checkbox, SearchField, Text, Touchable } from '../ui';
+import { filterSingleLine, LIMITS } from '../utils/inputRules';
 
 export interface FilterOption {
   id: string;
@@ -79,7 +80,7 @@ export function FilterSheet({ visible, onClose, sections, value, onApply }: Filt
               {section.searchable ? (
                 <SearchField
                   value={search[section.key] ?? ''}
-                  onChangeText={(t) => setSearch((s) => ({ ...s, [section.key]: t }))}
+                  onChangeText={(t) => setSearch((s) => ({ ...s, [section.key]: filterSingleLine(t, LIMITS.search) }))}
                   placeholder={`Search ${section.title.toLowerCase()}`}
                 />
               ) : null}

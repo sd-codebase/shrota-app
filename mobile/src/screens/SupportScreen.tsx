@@ -7,6 +7,7 @@ import { createTicket, getTickets, SUBJECT_MAX, BODY_MAX, SUPPORT_CATEGORIES, Su
 import { timeAgo } from '../utils/formatters';
 import { pagePadding, space } from '../theme';
 import { BottomSheet, Button, Card, ChipRow, EmptyState, ErrorState, IconButton, Screen, Skeleton, Tag, Text, TextField } from '../ui';
+import { filterFreeText, filterSingleLine } from '../utils/inputRules';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Support'>;
 
@@ -129,11 +130,11 @@ export function SupportScreen() {
             onChange={setCategory}
             inset={false}
           />
-          <TextField label="Subject" value={subject} onChangeText={setSubject} placeholder="What do you need help with?" maxLength={SUBJECT_MAX} />
+          <TextField label="Subject" value={subject} onChangeText={(t) => setSubject(filterSingleLine(t, SUBJECT_MAX))} placeholder="What do you need help with?" maxLength={SUBJECT_MAX} />
           <TextField
             label="Message"
             value={message}
-            onChangeText={setMessage}
+            onChangeText={(t) => setMessage(filterFreeText(t, BODY_MAX))}
             placeholder="Describe the problem"
             multiline
             maxLength={BODY_MAX}

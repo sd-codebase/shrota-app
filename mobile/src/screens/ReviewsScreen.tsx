@@ -7,6 +7,7 @@ import { deleteReview, getReviews, saveReview, ReviewsResponse } from '../servic
 import { timeAgo } from '../utils/formatters';
 import { pagePadding, space } from '../theme';
 import { BottomSheet, Button, Card, Dialog, EmptyState, ErrorState, ProgressBar, Rating, Screen, Skeleton, Text, TextField } from '../ui';
+import { filterFreeText } from '../utils/inputRules';
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'Reviews'>;
 
@@ -212,7 +213,7 @@ export function ReviewsScreen() {
           <TextField
             label="Your review (optional)"
             value={text}
-            onChangeText={setText}
+            onChangeText={(t) => setText(filterFreeText(t, MAX_TEXT))}
             placeholder="What did you think of this book?"
             multiline
             maxLength={MAX_TEXT}
