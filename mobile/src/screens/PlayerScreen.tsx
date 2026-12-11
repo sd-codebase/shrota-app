@@ -353,7 +353,7 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
 function SkipButton({ label, onPress, back }: { label: string; onPress: () => void; back?: boolean }) {
   return (
     <Touchable onPress={onPress} accessibilityLabel={label} style={styles.skip}>
-      <Feather name={back ? 'rotate-ccw' : 'rotate-cw'} size={48} color={resolveColor('text')} />
+      <Feather name={back ? 'rotate-ccw' : 'rotate-cw'} size={34} color={resolveColor('text')} />
       <Text variant="bodyStrong" style={styles.skipNumber}>
         {SKIP_SECONDS}
       </Text>
@@ -371,8 +371,8 @@ const styles = StyleSheet.create({
   times: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.sm },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   play: { width: 72, height: 72, borderRadius: radius.pill, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
-  skip: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
-  skipNumber: { position: 'absolute', top: 24, fontSize: 13, lineHeight: 16, textAlign: 'center', includeFontPadding: false },
+  skip: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  skipNumber: { position: 'absolute', top: 19, fontSize: 10, lineHeight: 13, textAlign: 'center', includeFontPadding: false },
   bottom: { flexDirection: 'row', justifyContent: 'center', gap: space.md },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingVertical: space.md },
   timerNote: { paddingBottom: space.xs },
