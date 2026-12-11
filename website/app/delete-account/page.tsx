@@ -39,11 +39,19 @@ export default function DeleteAccountPage() {
                   </p>
                 </div>
 
+                {/* In the app */}
+                <div>
+                  <h2 className="text-2xl font-bold text-text-primary mb-4">Delete from the App</h2>
+                  <p className="text-text-secondary">
+                    Open the Shrota app, go to <strong className="text-text-primary">Profile</strong> and tap <strong className="text-text-primary">Delete my account</strong>. Your account is deactivated immediately and you will be signed out.
+                  </p>
+                </div>
+
                 {/* Steps to Request Deletion */}
                 <div>
                   <h2 className="text-2xl font-bold text-text-primary mb-4">How to Request Account Deletion</h2>
                   <p className="text-text-secondary mb-4">
-                    To request deletion of your account, please follow these steps:
+                    If you cannot use the app, you can request deletion by email. Please follow these steps:
                   </p>
                   <ol className="list-decimal list-inside text-text-secondary space-y-4">
                     <li>
@@ -61,8 +69,8 @@ export default function DeleteAccountPage() {
                     <li>
                       <strong className="text-text-primary">Include in the email body:</strong>
                       <ul className="list-disc list-inside ml-4 mt-2 space-y-1">
-                        <li>Your registered email address</li>
-                        <li>Your account username (if known)</li>
+                        <li>Your registered WhatsApp number</li>
+                        <li>Your registered email address (if you have one)</li>
                         <li>Reason for deletion (optional)</li>
                       </ul>
                     </li>
@@ -72,7 +80,7 @@ export default function DeleteAccountPage() {
                   </ol>
                   <div className="mt-6">
                     <a
-                      href="mailto:myshrota@gmail.com?subject=Account%20Deletion%20Request&body=I%20would%20like%20to%20request%20deletion%20of%20my%20Shrota%20account.%0A%0ARegistered%20Email%3A%20%0AUsername%3A%20%0AReason%20(optional)%3A%20"
+                      href="mailto:myshrota@gmail.com?subject=Account%20Deletion%20Request&body=I%20would%20like%20to%20request%20deletion%20of%20my%20Shrota%20account.%0A%0ARegistered%20WhatsApp%20number%3A%20%0ARegistered%20email%20(if%20any)%3A%20%0AReason%20(optional)%3A%20"
                       className="inline-flex items-center gap-2 bg-brand-blue hover:bg-brand-blue/90 text-white font-semibold px-6 py-3 rounded-lg transition-colors"
                     >
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -87,12 +95,13 @@ export default function DeleteAccountPage() {
                 <div>
                   <h2 className="text-2xl font-bold text-text-primary mb-4">Data That Will Be Deleted</h2>
                   <p className="text-text-secondary mb-4">
-                    Upon processing your deletion request, the following data will be permanently removed:
+                    Within 90 days of your account being deactivated, the following data is permanently removed:
                   </p>
                   <ul className="list-disc list-inside text-text-secondary space-y-2">
-                    <li>Personal information (name, email address, date of birth)</li>
+                    <li>Personal information (name, WhatsApp number, email address, date of birth)</li>
                     <li>Address information (if provided)</li>
                     <li>Account preferences (language settings, genre preferences)</li>
+                    <li>Your ratings and reviews, and your support messages</li>
                     <li>Listening history and progress</li>
                     <li>Liked books and favorites</li>
                     <li>Account credentials and login information</li>
@@ -119,9 +128,9 @@ export default function DeleteAccountPage() {
                 <div>
                   <h2 className="text-2xl font-bold text-text-primary mb-4">Processing Timeline</h2>
                   <ul className="list-disc list-inside text-text-secondary space-y-2">
-                    <li>Your request will be acknowledged within <strong className="text-text-primary">48 hours</strong></li>
-                    <li>Account deletion will be completed within <strong className="text-text-primary">7 business days</strong></li>
-                    <li>You will receive a confirmation email once the deletion is complete</li>
+                    <li>Deleting in the app deactivates your account <strong className="text-text-primary">immediately</strong>. You can no longer sign in</li>
+                    <li>An emailed request is acknowledged within <strong className="text-text-primary">48 hours</strong>, and your account is deactivated then</li>
+                    <li>All your personal data is permanently deleted within <strong className="text-text-primary">90 days</strong> of deactivation</li>
                   </ul>
                 </div>
 
@@ -129,7 +138,7 @@ export default function DeleteAccountPage() {
                 <div>
                   <h2 className="text-2xl font-bold text-text-primary mb-4">Important Notes</h2>
                   <ul className="list-disc list-inside text-text-secondary space-y-2">
-                    <li>Account deletion is <strong className="text-text-primary">permanent and irreversible</strong></li>
+                    <li>Deactivation is immediate, and the deletion that follows within 90 days is <strong className="text-text-primary">permanent and irreversible</strong></li>
                     <li>You will lose access to all your listening history and saved content</li>
                     <li>Any active subscriptions should be cancelled separately through your app store</li>
                     <li>You can create a new account at any time after deletion</li>
