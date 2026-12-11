@@ -12,6 +12,8 @@ import { formatPlaybackTime } from '../utils/formatters';
 import { getLikeStatus, likeBook, unlikeBook } from '../services/userActivityApi';
 import { shareBook } from '../utils/share';
 import { DOWNLOAD_FEATURE_ENABLED } from '../config';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { resolveColor } from '../ui/colorKeys';
 import { color, pagePadding, radius, size, space } from '../theme';
 import { BottomSheet, Chip, Cover, Dialog, Icon, IconButton, Screen, Text, Touchable } from '../ui';
 
@@ -232,7 +234,7 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
 
         <View style={styles.controls}>
           <IconButton icon="play-skip-back" label="Previous chapter" disabled={!hasPrevChapter} onPress={previousChapter} />
-          <SkipButton label="Back 15 seconds" onPress={skipBackward} flip />
+          <SkipButton label="Back 15 seconds" onPress={skipBackward} back />
           <Touchable onPress={togglePlayPause} accessibilityLabel={isPlaying ? 'Pause' : 'Play'} style={styles.play}>
             <Icon name={isPlaying ? 'pause' : 'play'} size={36} color="onAccent" />
           </Touchable>
@@ -347,16 +349,11 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
   );
 }
 
-/** 15-second skip: a circular arrow (mirrored for "back") with the number inside. */
-function SkipButton({ label, onPress, flip }: { label: string; onPress: () => void; flip?: boolean }) {
+/** 15-second skip: the standard "rewind 15" / "fast-forward 15" glyphs, with the number built into the icon. */
+function SkipButton({ label, onPress, back }: { label: string; onPress: () => void; back?: boolean }) {
   return (
     <Touchable onPress={onPress} accessibilityLabel={label} style={styles.skip}>
-      <View style={flip ? styles.flip : undefined}>
-        <Icon name="refresh" size={44} color="text" />
-      </View>
-      <View style={styles.skipNumber} pointerEvents="none">
-        <Text variant="caption">15</Text>
-      </View>
+      <MaterialCommunityIcons name={back ? 'rewind-15' : 'fast-forward-15'} size={40} color={resolveColor('text')} />
     </Touchable>
   );
 }
@@ -371,9 +368,7 @@ const styles = StyleSheet.create({
   times: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.sm },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   play: { width: 72, height: 72, borderRadius: radius.pill, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
-  skip: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
-  flip: { transform: [{ scaleX: -1 }] },
-  skipNumber: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
+  skip: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   bottom: { flexDirection: 'row', justifyContent: 'center', gap: space.md },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingVertical: space.md },
   timerNote: { paddingBottom: space.xs },

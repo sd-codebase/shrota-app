@@ -1,3 +1,4 @@
+import { fetchBookById } from '../services/api';
 import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react';
 import TrackPlayer, {
   usePlaybackState,
@@ -42,6 +43,8 @@ interface PlayerContextType {
   nextChapter: () => Promise<void>;
   previousChapter: () => Promise<void>;
   setPlaybackSpeed: (speed: PlaybackSpeed) => Promise<void>;
+  /** After the app was closed while audio kept playing: rebuild the current book from the running player. */
+  restoreFromService: () => Promise<AudioBook | null>;
 }
 
 const PlayerContext = createContext<PlayerContextType | undefined>(undefined);
@@ -366,6 +369,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         title: chapter.title,
         artist: book.author,
         album: book.title,
+        bookId: book.id,
+        chapterId: chapter.id,
         artwork: chapter.thumbnail || downloadedBook.thumbnail || DEFAULT_AUDIOBOOK_ARTWORK,
       }));
     } else {
@@ -391,6 +396,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
         title: chapter.title,
         artist: book.author,
         album: book.title,
+        bookId: book.id,
+        chapterId: chapter.id,
         artwork: chapter.thumbnail || book.thumbnail || DEFAULT_AUDIOBOOK_ARTWORK,
       }));
     }
@@ -434,6 +441,30 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     // Track playback started
     const source = chapterIndex !== undefined ? 'chapter_list' : (seekPosition > 0 ? 'resume' : 'book_details');
     Analytics.trackPlaybackStarted(book.id, startIndex, source);
+  };
+
+  const restoreFromService = async (): Promise<AudioBook | null> => {
+    try {
+      const track = await TrackPlayer.getActiveTrack();
+      if (!track) return null;
+      // Tracks made by older builds carry only "<bookId>-<chapterId>" (ids are UUIDs, with or without hyphens).
+      const idMatch = String(track.id ?? '').match(/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})-(.+)$/i);
+      const bookId = (track.bookId as string | undefined) ?? idMatch?.[1];
+      const chapterId = (track.chapterId as string | undefined) ?? idMatch?.[2];
+      if (!bookId) return null;
+      if (currentBook?.id === bookId) return currentBook;
+      const fetched = await fetchBookById(bookId);
+      const playable = fetched.chapters.filter((ch) => ch.isPublished && ch.audioUrl);
+      const book = { ...fetched, chapters: playable };
+      const found = playable.findIndex((ch) => ch.id === chapterId);
+      const index = found >= 0 ? found : Math.max(0, (await TrackPlayer.getActiveTrackIndex()) ?? 0);
+      setCurrentBook(book);
+      setCurrentChapterIndex(index);
+      return book;
+    } catch (error) {
+      console.log('Could not restore the player:', error);
+      return null;
+    }
   };
 
   const playChapter = async (index: number) => {
@@ -506,6 +537,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       value={{
         currentBook,
         currentChapterIndex,
+        restoreFromService,
         isPlaying,
         progress: duration > 0 ? position / duration : 0,
         duration,
