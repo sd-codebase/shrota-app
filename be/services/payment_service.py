@@ -13,6 +13,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Optional
 
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy import select, delete
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -129,18 +130,38 @@ async def _check_owner(db: AsyncSession, user: User, purchase_token: str, accoun
 
 
 async def _upsert_store_purchase(db: AsyncSession, purchase_token: str, values: dict) -> StorePurchase:
-    row = (
-        await db.execute(
-            select(StorePurchase).where(StorePurchase.purchase_token == purchase_token).with_for_update()
-        )
-    ).scalar_one_or_none()
-    if row is None:
-        row = StorePurchase(purchase_token=purchase_token, **values)
-        db.add(row)
-    else:
+    """
+    Insert or refresh the row for a purchase token. The app's verify call and
+    Google's real-time notification often arrive at the same moment for a new
+    purchase, so a lost insert race picks up the other request's row instead of
+    failing on the unique token.
+    """
+
+    def apply(row: StorePurchase) -> None:
         for key, value in values.items():
             if value is not None or key in ("expires_at",):
                 setattr(row, key, value)
+
+    async def load() -> StorePurchase | None:
+        return (
+            await db.execute(
+                select(StorePurchase).where(StorePurchase.purchase_token == purchase_token).with_for_update()
+            )
+        ).scalar_one_or_none()
+
+    row = await load()
+    if row is None:
+        try:
+            async with db.begin_nested():
+                row = StorePurchase(purchase_token=purchase_token, **values)
+                db.add(row)
+                await db.flush()
+            return row
+        except IntegrityError:
+            row = await load()
+            if row is None:
+                raise
+    apply(row)
     await db.flush()
     return row
 
