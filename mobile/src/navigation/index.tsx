@@ -28,6 +28,7 @@ import { ReviewsScreen } from '../screens/ReviewsScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
 import { DeepLinkHandlerScreen } from '../screens/DeepLinkHandlerScreen';
 import { SubscriptionScreen } from '../screens/SubscriptionScreen';
+import { PurchasesScreen } from '../screens/PurchasesScreen';
 import { DesignGalleryScreen } from '../screens/DesignGalleryScreen';
 import { RootStackParamList, MainTabParamList, AppOpenAd } from '../types';
 import { useTheme } from '../context/ThemeContext';
@@ -297,6 +298,7 @@ export function AppNavigator() {
 
           {/* Subscription plans (Google Play Billing), reachable from any tab */}
           <RootStack.Screen name="Subscription" component={SubscriptionScreen} />
+          <RootStack.Screen name="Purchases" component={PurchasesScreen} />
           <RootStack.Screen name="Notifications" component={NotificationsScreen} />
           <RootStack.Screen name="Reviews" component={ReviewsScreen} />
           <RootStack.Screen name="Support" component={SupportScreen} />

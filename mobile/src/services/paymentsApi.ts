@@ -46,6 +46,31 @@ export interface VerifyResult {
   expires_at?: string | null;
 }
 
+export interface PurchaseHistoryItem {
+  id: string;
+  kind: 'book' | 'subscription';
+  title: string;
+  book_id?: string | null;
+  product_id: string;
+  status: string;
+  price?: number | null;
+  order_id?: string | null;
+  purchased_at: string;
+  expires_at?: string | null;
+  is_test: boolean;
+}
+
+export interface PurchaseHistory {
+  items: PurchaseHistoryItem[];
+  total: number;
+  page: number;
+  per_page: number;
+}
+
+/** Everything this listener has bought, newest first. */
+export const getPurchaseHistory = (page = 1, perPage = 20) =>
+  apiClient.get<PurchaseHistory>(`/v1/payments/history?page=${page}&per_page=${perPage}`);
+
 export const getBookAccess = (bookId: string) =>
   apiClient.get<BookAccess>(`/v1/payments/access/${bookId}`);
 

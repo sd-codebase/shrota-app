@@ -319,6 +319,12 @@ export function ProfileScreen() {
               onPress={() => navigation.navigate('Subscription')}
             />
             <ListRow
+              icon="receipt-outline"
+              title="My purchases"
+              subtitle="Audiobooks and subscriptions you bought"
+              onPress={() => navigation.navigate('Purchases')}
+            />
+            <ListRow
               icon="refresh"
               title="Restore purchases"
               subtitle="Bought on another phone or reinstalled the app?"
