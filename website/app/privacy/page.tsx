@@ -23,7 +23,7 @@ export default function PrivacyPage() {
               Operated by Shravanam Soft Solutions LLP
             </p>
             <p className="text-text-secondary text-lg">
-              Effective Date: 16/10/2026
+              Effective Date: 11/12/2026
             </p>
           </FadeIn>
         </Container>
