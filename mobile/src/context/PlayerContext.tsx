@@ -26,6 +26,9 @@ const PROGRESS_SAVE_INTERVAL = 10000; // Save every 10 seconds
 export const PLAYBACK_SPEEDS = [0.5, 0.75, 1, 1.5, 2] as const;
 export type PlaybackSpeed = typeof PLAYBACK_SPEEDS[number];
 
+/** Seconds the back / forward buttons jump. */
+export const SKIP_SECONDS = 10;
+
 interface PlayerContextType {
   currentBook: AudioBook | null;
   currentChapterIndex: number;
@@ -489,15 +492,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   };
 
   const skipForward = async () => {
-    const newPosition = Math.min(position + 15, duration);
+    const newPosition = Math.min(position + SKIP_SECONDS, duration);
     await TrackPlayer.seekTo(newPosition);
-    Analytics.trackSeek('forward', 15);
+    Analytics.trackSeek('forward', SKIP_SECONDS);
   };
 
   const skipBackward = async () => {
-    const newPosition = Math.max(position - 15, 0);
+    const newPosition = Math.max(position - SKIP_SECONDS, 0);
     await TrackPlayer.seekTo(newPosition);
-    Analytics.trackSeek('backward', 15);
+    Analytics.trackSeek('backward', SKIP_SECONDS);
   };
 
   const nextChapter = async () => {

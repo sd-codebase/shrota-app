@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ChapterRow } from '../components/ChapterRow';
-import { usePlayer, PLAYBACK_SPEEDS } from '../context/PlayerContext';
+import { usePlayer, PLAYBACK_SPEEDS, SKIP_SECONDS } from '../context/PlayerContext';
 import { useDownload } from '../context/DownloadContext';
 import { useAuth } from '../context/AuthContext';
 import { RootStackParamList } from '../types';
@@ -12,7 +12,7 @@ import { formatPlaybackTime } from '../utils/formatters';
 import { getLikeStatus, likeBook, unlikeBook } from '../services/userActivityApi';
 import { shareBook } from '../utils/share';
 import { DOWNLOAD_FEATURE_ENABLED } from '../config';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import { resolveColor } from '../ui/colorKeys';
 import { color, pagePadding, radius, size, space } from '../theme';
 import { BottomSheet, Chip, Cover, Dialog, Icon, IconButton, Screen, Text, Touchable } from '../ui';
@@ -234,11 +234,11 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
 
         <View style={styles.controls}>
           <IconButton icon="play-skip-back" label="Previous chapter" disabled={!hasPrevChapter} onPress={previousChapter} />
-          <SkipButton label="Back 15 seconds" onPress={skipBackward} back />
+          <SkipButton label={`Back ${SKIP_SECONDS} seconds`} onPress={skipBackward} back />
           <Touchable onPress={togglePlayPause} accessibilityLabel={isPlaying ? 'Pause' : 'Play'} style={styles.play}>
             <Icon name={isPlaying ? 'pause' : 'play'} size={36} color="onAccent" />
           </Touchable>
-          <SkipButton label="Forward 15 seconds" onPress={skipForward} />
+          <SkipButton label={`Forward ${SKIP_SECONDS} seconds`} onPress={skipForward} />
           <IconButton icon="play-skip-forward" label="Next chapter" disabled={!hasNextChapter} onPress={nextChapter} />
         </View>
 
@@ -349,11 +349,14 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
   );
 }
 
-/** 15-second skip: the standard "rewind 15" / "fast-forward 15" glyphs, with the number built into the icon. */
+/** Skip button: an open circular arrow (counter-clockwise for back) with the number of seconds inside. */
 function SkipButton({ label, onPress, back }: { label: string; onPress: () => void; back?: boolean }) {
   return (
     <Touchable onPress={onPress} accessibilityLabel={label} style={styles.skip}>
-      <MaterialCommunityIcons name={back ? 'rewind-15' : 'fast-forward-15'} size={40} color={resolveColor('text')} />
+      <Feather name={back ? 'rotate-ccw' : 'rotate-cw'} size={48} color={resolveColor('text')} />
+      <Text variant="bodyStrong" style={styles.skipNumber}>
+        {SKIP_SECONDS}
+      </Text>
     </Touchable>
   );
 }
@@ -369,6 +372,7 @@ const styles = StyleSheet.create({
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   play: { width: 72, height: 72, borderRadius: radius.pill, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
   skip: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
+  skipNumber: { position: 'absolute', top: 24, fontSize: 13, lineHeight: 16, textAlign: 'center', includeFontPadding: false },
   bottom: { flexDirection: 'row', justifyContent: 'center', gap: space.md },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingVertical: space.md },
   timerNote: { paddingBottom: space.xs },
