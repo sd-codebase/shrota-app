@@ -231,7 +231,7 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
         <View style={styles.controls}>
           <IconButton icon="play-skip-back" label="Previous chapter" disabled={!hasPrevChapter} onPress={previousChapter} />
           <Touchable onPress={togglePlayPause} accessibilityLabel={isPlaying ? 'Pause' : 'Play'} style={styles.play}>
-            <Icon name={isPlaying ? 'pause' : 'play'} size={36} color="onAccent" />
+            <Icon name={isPlaying ? 'pause' : 'play'} size={28} color="onAccent" />
           </Touchable>
           <IconButton icon="play-skip-forward" label="Next chapter" disabled={!hasNextChapter} onPress={nextChapter} />
         </View>
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
   slider: { width: '100%', height: 40 },
   times: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.sm },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xl },
-  play: { width: 72, height: 72, borderRadius: radius.pill, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
+  play: { width: 56, height: 56, borderRadius: radius.pill, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
   bottom: { flexDirection: 'row', justifyContent: 'center', gap: space.md },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingVertical: space.md },
   timerNote: { paddingBottom: space.xs },
