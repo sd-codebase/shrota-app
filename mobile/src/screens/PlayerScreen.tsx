@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Slider from '@react-native-community/slider';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ChapterRow } from '../components/ChapterRow';
-import { usePlayer, PLAYBACK_SPEEDS, SKIP_SECONDS } from '../context/PlayerContext';
+import { usePlayer, PLAYBACK_SPEEDS } from '../context/PlayerContext';
 import { useDownload } from '../context/DownloadContext';
 import { useAuth } from '../context/AuthContext';
 import { RootStackParamList } from '../types';
@@ -12,8 +12,6 @@ import { formatPlaybackTime } from '../utils/formatters';
 import { getLikeStatus, likeBook, unlikeBook } from '../services/userActivityApi';
 import { shareBook } from '../utils/share';
 import { DOWNLOAD_FEATURE_ENABLED } from '../config';
-import { Ionicons } from '@expo/vector-icons';
-import { resolveColor } from '../ui/colorKeys';
 import { color, pagePadding, radius, size, space } from '../theme';
 import { BottomSheet, Chip, Cover, Dialog, Icon, IconButton, Screen, Text, Touchable } from '../ui';
 
@@ -33,8 +31,6 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
     playbackSpeed,
     togglePlayPause,
     seekTo,
-    skipForward,
-    skipBackward,
     nextChapter,
     previousChapter,
     playChapter,
@@ -234,11 +230,9 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
 
         <View style={styles.controls}>
           <IconButton icon="play-skip-back" label="Previous chapter" disabled={!hasPrevChapter} onPress={previousChapter} />
-          <SkipButton label={`Back ${SKIP_SECONDS} seconds`} onPress={skipBackward} back />
           <Touchable onPress={togglePlayPause} accessibilityLabel={isPlaying ? 'Pause' : 'Play'} style={styles.play}>
             <Icon name={isPlaying ? 'pause' : 'play'} size={36} color="onAccent" />
           </Touchable>
-          <SkipButton label={`Forward ${SKIP_SECONDS} seconds`} onPress={skipForward} />
           <IconButton icon="play-skip-forward" label="Next chapter" disabled={!hasNextChapter} onPress={nextChapter} />
         </View>
 
@@ -349,20 +343,6 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
   );
 }
 
-/** Skip button: an open circular arrow (counter-clockwise for back) with the number of seconds inside. */
-function SkipButton({ label, onPress, back }: { label: string; onPress: () => void; back?: boolean }) {
-  return (
-    <Touchable onPress={onPress} accessibilityLabel={label} style={styles.skip}>
-      <View style={back ? styles.mirror : undefined}>
-        <Ionicons name="reload-outline" size={36} color={resolveColor('text')} />
-      </View>
-      <Text variant="bodyStrong" style={styles.skipNumber}>
-        {SKIP_SECONDS}
-      </Text>
-    </Touchable>
-  );
-}
-
 const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center' },
   downloadBadge: { minWidth: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center' },
@@ -371,11 +351,8 @@ const styles = StyleSheet.create({
   info: { gap: space.xs },
   slider: { width: '100%', height: 40 },
   times: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.sm },
-  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xl },
   play: { width: 72, height: 72, borderRadius: radius.pill, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
-  skip: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  mirror: { transform: [{ scaleX: -1 }] },
-  skipNumber: { position: 'absolute', top: 16, fontSize: 10, lineHeight: 13, textAlign: 'center', includeFontPadding: false },
   bottom: { flexDirection: 'row', justifyContent: 'center', gap: space.md },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingVertical: space.md },
   timerNote: { paddingBottom: space.xs },
