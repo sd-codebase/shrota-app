@@ -12,7 +12,7 @@ import { formatPlaybackTime } from '../utils/formatters';
 import { getLikeStatus, likeBook, unlikeBook } from '../services/userActivityApi';
 import { shareBook } from '../utils/share';
 import { DOWNLOAD_FEATURE_ENABLED } from '../config';
-import { Feather } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { resolveColor } from '../ui/colorKeys';
 import { color, pagePadding, radius, size, space } from '../theme';
 import { BottomSheet, Chip, Cover, Dialog, Icon, IconButton, Screen, Text, Touchable } from '../ui';
@@ -353,7 +353,9 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
 function SkipButton({ label, onPress, back }: { label: string; onPress: () => void; back?: boolean }) {
   return (
     <Touchable onPress={onPress} accessibilityLabel={label} style={styles.skip}>
-      <Feather name={back ? 'rotate-ccw' : 'rotate-cw'} size={34} color={resolveColor('text')} />
+      <View style={back ? styles.mirror : undefined}>
+        <Ionicons name="reload-outline" size={36} color={resolveColor('text')} />
+      </View>
       <Text variant="bodyStrong" style={styles.skipNumber}>
         {SKIP_SECONDS}
       </Text>
@@ -372,7 +374,8 @@ const styles = StyleSheet.create({
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   play: { width: 72, height: 72, borderRadius: radius.pill, backgroundColor: color.accent, alignItems: 'center', justifyContent: 'center' },
   skip: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  skipNumber: { position: 'absolute', top: 19, fontSize: 10, lineHeight: 13, textAlign: 'center', includeFontPadding: false },
+  mirror: { transform: [{ scaleX: -1 }] },
+  skipNumber: { position: 'absolute', top: 16, fontSize: 10, lineHeight: 13, textAlign: 'center', includeFontPadding: false },
   bottom: { flexDirection: 'row', justifyContent: 'center', gap: space.md },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingVertical: space.md },
   timerNote: { paddingBottom: space.xs },
