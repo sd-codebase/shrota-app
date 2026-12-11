@@ -66,6 +66,30 @@ function describeError(error: StoreError): BuyOutcome {
   return { status: 'failed', message: error.message || 'The purchase could not be completed.' };
 }
 
+/** Server hiccups, a lost connection or a race with Google's own notification: worth another try. */
+function isTemporaryError(error: any): boolean {
+  const status = typeof error?.status === 'number' ? error.status : undefined;
+  return status === undefined || status >= 500 || status === 408 || status === 429;
+}
+
+const VERIFY_ATTEMPTS = 3;
+const VERIFY_RETRY_MS = 1500;
+const LATE_RETRY_MS = 8000;
+
+async function verifyWithRetry<T>(run: () => Promise<T>): Promise<T> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= VERIFY_ATTEMPTS; attempt++) {
+    try {
+      return await run();
+    } catch (error) {
+      lastError = error;
+      if (!isTemporaryError(error) || attempt === VERIFY_ATTEMPTS) break;
+      await new Promise((resolve) => setTimeout(resolve, VERIFY_RETRY_MS * attempt));
+    }
+  }
+  throw lastError;
+}
+
 export function BillingProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   // Users without in-app purchases switched on never talk to Play Billing.
@@ -102,18 +126,29 @@ export function BillingProvider({ children }: { children: ReactNode }) {
       settle(purchase.productId, { status: 'pending' });
       return null;
     }
-    try {
-      const result = await verifyGooglePurchase(purchase.productId, purchase.purchaseToken);
+    const verify = async (): Promise<VerifyResult> => {
+      const result = await verifyGooglePurchase(purchase.productId, purchase.purchaseToken as string);
       if (result.granted) {
         // The server has already acknowledged it; this also clears it from
         // Play's unfinished queue. Never consume: books and subs are kept.
         await finishTransaction({ purchase, isConsumable: false }).catch(() => {});
-        settle(purchase.productId, { status: 'granted', result });
-      } else {
-        settle(purchase.productId, { status: 'pending' });
       }
       return result;
+    };
+    try {
+      const result = await verifyWithRetry(verify);
+      settle(purchase.productId, result.granted ? { status: 'granted', result } : { status: 'pending' });
+      return result;
     } catch (error: any) {
+      if (isTemporaryError(error)) {
+        // Google has the money but our server could not confirm it just now. Say so instead of
+        // "failed", and keep trying quietly; the check on the next app start also picks it up.
+        settle(purchase.productId, { status: 'pending' });
+        setTimeout(() => {
+          verify().catch(() => {});
+        }, LATE_RETRY_MS);
+        return null;
+      }
       settle(purchase.productId, {
         status: 'failed',
         message: error?.detail || error?.message || 'Could not confirm the purchase. Try "Restore purchases" in your Profile.',
