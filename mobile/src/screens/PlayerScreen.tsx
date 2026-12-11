@@ -18,7 +18,7 @@ import { BottomSheet, Chip, Cover, Dialog, Icon, IconButton, Screen, Text, Touch
 type PlayerScreenProps = NativeStackScreenProps<RootStackParamList, 'Player'>;
 
 export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight, width: windowWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const { book } = route.params;
   const { isAuthenticated } = useAuth();
@@ -149,7 +149,7 @@ export function PlayerScreen({ navigation, route }: PlayerScreenProps) {
 
   const currentChapter = currentBook?.chapters[currentChapterIndex];
   // Shorter phones: shrink the cover so the speed and sleep buttons never end up under the system bar.
-  const artSize = Math.max(150, Math.min(340, windowHeight - insets.bottom - 560));
+  const artSize = Math.max(150, Math.min(windowWidth - pagePadding * 2, windowHeight - insets.bottom - 490));
   const playableChaptersCount = currentBook?.chapters.length ?? 0;
   const hasNextChapter = currentBook && currentChapterIndex < playableChaptersCount - 1;
   const hasPrevChapter = currentBook && currentChapterIndex > 0;
@@ -347,7 +347,7 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: 'row', alignItems: 'center' },
   downloadBadge: { minWidth: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center' },
   content: { flex: 1, paddingHorizontal: pagePadding, paddingTop: space.lg, paddingBottom: space.xl, justifyContent: 'space-between' },
-  artwork: { alignSelf: 'center', maxWidth: 340, maxHeight: 340 },
+  artwork: { alignSelf: 'center' },
   info: { gap: space.xs },
   slider: { width: '100%', height: 40 },
   times: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space.sm },
