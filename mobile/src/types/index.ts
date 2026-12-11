@@ -296,6 +296,7 @@ export type RootStackParamList = {
   // Modal screens
   Player: { book: AudioBook; chapterIndex?: number };
   Subscription: undefined;
+  Purchases: undefined;
   Notifications: undefined;
   Support: undefined;
   SupportTicket: { ticketId: string };
